@@ -1,4 +1,5 @@
 import express from 'express'
+import mongoose from 'mongoose'
 
 // Each teammate's routes are in their own file in the routes folder
 import locationsRouter from './routes/locations.js'
@@ -12,6 +13,14 @@ import aboutRouter from './routes/about.js'
 
 // The CurbCut back end. server.js starts it, and the tests use it directly.
 const app = express()
+
+// Connect to the MongoDB Atlas database
+try {
+  mongoose.connect(process.env.MONGODB_URI)
+  console.log('Connected to MongoDB')
+} catch (error) {
+  console.log('Could not connect to MongoDB: ' + error)
+}
 
 // Lets our routes read JSON that the front end sends, like a new report
 app.use(express.json())
