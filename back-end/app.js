@@ -1,5 +1,4 @@
 import express from 'express'
-import mongoose from 'mongoose'
 
 // Each teammate's routes are in their own file in the routes folder
 import locationsRouter from './routes/locations.js'
@@ -13,14 +12,6 @@ import aboutRouter from './routes/about.js'
 
 // The CurbCut back end. server.js starts it, and the tests use it directly.
 const app = express()
-
-// Connect to the MongoDB Atlas database
-try {
-  mongoose.connect(process.env.MONGODB_URI)
-  console.log('Connected to MongoDB')
-} catch (error) {
-  console.log('Could not connect to MongoDB: ' + error)
-}
 
 // Lets our routes read JSON that the front end sends, like a new report
 app.use(express.json())
@@ -54,12 +45,7 @@ app.use('/api', function (request, response) {
   response.status(404).json({ error: 'This address does not exist.' })
 })
 
-// If something goes wrong in a route, answer with a short message instead of
-// a long error page. Express knows this is the error handler because it takes
-// four things: the error, the request, the response and next.
 function handleError(error, request, response, next) {
-  // Some errors come with their own number, like 400 for unreadable data.
-  // Anything else is our fault, so it is 500.
   let status = 500
 
   if (error.status) {

@@ -83,7 +83,7 @@ npm run dev
 
 The terminal prints `Connected to MongoDB`. The back end runs at http://localhost:3000. Open http://localhost:3000/api to check that it is running. Press Ctrl+C to stop it.
 
-If the terminal then shows an error that mentions MongoDB, check the `MONGODB_URI` line in `back-end/.env`.
+If it prints `Could not connect to MongoDB` or `MONGODB_URI is missing`, check the `MONGODB_URI` line in `back-end/.env`.
 
 To run the back-end tests and see the code coverage, run this from `back-end/`:
 
