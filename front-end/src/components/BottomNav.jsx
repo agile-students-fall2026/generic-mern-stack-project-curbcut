@@ -9,6 +9,7 @@ function BottomNav() {
         { path: '/search', label: 'Search' },
         { path: '/report', label: 'Report' },
         { path: '/browse', label: 'Browse' },
+        { path: '/account', label: 'Account' },
       ].map((option) => (
         <NavLink
           key={option.path}
