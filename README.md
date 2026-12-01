@@ -41,7 +41,7 @@ We do not plan to add automatic route planning although it could be a possible f
 
 ## Project Status
 
-CurbCut is currently in Sprint 2: back-end development. The React front end is built, and an Express back end is being added that sends the app its data as mock JSON.
+CurbCut is currently in Sprint 3: database integration. The Express back end is moving its data from mock JSON files into a MongoDB Atlas database.
 
 ## Front-end Setup
 
@@ -71,7 +71,9 @@ While developing, the front end sends every request that starts with `/api` to t
 
 ## Back-end Setup
 
-From the repository root, in a second terminal:
+First, copy `back-end/.env.example` to `back-end/.env` and put the real `MONGODB_URI` in it. The real one is shared in the team's Discord channel. Never commit a `.env` file.
+
+Then, from the repository root, in a second terminal:
 
 ```bash
 cd back-end
@@ -79,9 +81,9 @@ npm install
 npm run dev
 ```
 
-The back end runs at http://localhost:3000. Open http://localhost:3000/api to check that it is running. Press Ctrl+C to stop it.
+The terminal prints `Connected to MongoDB`. The back end runs at http://localhost:3000. Open http://localhost:3000/api to check that it is running. Press Ctrl+C to stop it.
 
-To change the port, copy `back-end/.env.example` to `back-end/.env` and edit it. Never commit a `.env` file. If a teammate needs one, it is shared in the team's Discord channel.
+If it prints `Could not connect to MongoDB` or `MONGODB_URI is missing`, check the `MONGODB_URI` line in `back-end/.env`.
 
 To run the back-end tests and see the code coverage, run this from `back-end/`:
 
