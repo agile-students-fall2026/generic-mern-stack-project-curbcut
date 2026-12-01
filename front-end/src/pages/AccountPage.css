@@ -1,0 +1,40 @@
+.account {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  color: var(--app-text);
+}
+
+.account__title {
+  margin: 0 0 24px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+/* The same blue button as "Report a barrier" on Home */
+.account__button {
+  display: block;
+  margin-bottom: 24px;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffffff;
+  background: var(--app-primary);
+  text-decoration: none;
+}
+
+.account__links {
+  display: grid;
+  border-top: 1px solid var(--app-divider);
+}
+
+.account__link {
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--app-divider);
+  font-weight: 600;
+  color: var(--app-text);
+  text-decoration: none;
+}
