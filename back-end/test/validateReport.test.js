@@ -35,18 +35,18 @@ describe('validateReport', function () {
   })
 
   describe('description', function () {
-    it('rejects a nine-word description even with extra spaces', function () {
+    it('rejects a whitespace-only description', function () {
       const report = makeValidReport()
-      report.description = '  Several heavy boxes are blocking the main entrance ramp.  '
+      report.description = '    '
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Please use 10 words Atleast.')
+      expect(errors.description).to.equal('Enter a proper description to clarify the situation to the users.')
     })
 
-    it('accepts a description with exactly ten words', function () {
+    it('accepts a one-word description', function () {
       const report = makeValidReport()
-      report.description = 'Several heavy boxes are blocking the main entrance ramp today.'
+      report.description = 'Blocked'
 
       const errors = validateReport(report, locations)
 
@@ -59,7 +59,7 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Describe the barrier in at least 10 words.')
+      expect(errors.description).to.equal('Enter a proper description to clarify the situation to the users.')
     })
 
     it('rejects a description that is a number', function () {
@@ -68,7 +68,7 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Describe the barrier in at least 10 words.')
+      expect(errors.description).to.equal('Enter a proper description to clarify the situation to the users.')
     })
   })
 

@@ -255,7 +255,7 @@ function ReportForm({ initialLocation = null }) {
             />
 
             <p id="description-hint" className="reporting__hint">
-              Describe the barrier in at least 10 words.
+              Briefly describe the situation or barrier.
             </p>
 
             {errors.description && (

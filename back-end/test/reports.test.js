@@ -92,7 +92,7 @@ describe('report routes', function () {
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.description).to.equal(
-        'Describe the barrier in at least 10 words.',
+        'Enter a proper description to clarify the situation to the users.',
       )
       expect(after).to.equal(before)
     })
@@ -254,7 +254,7 @@ describe('report routes', function () {
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
-      .field('description', 'Too short')
+      .field('description', ' ')
       .field('observedAt', '2026-11-01T15:00:00.000Z')
       .attach('photo', png, { filename: 'ramp.png', contentType: 'image/png' })
 
