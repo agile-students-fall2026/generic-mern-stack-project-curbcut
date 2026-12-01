@@ -1,12 +1,12 @@
-// A random id for this browser, so the back end keeps this browser's recent
-// searches apart from everyone else's. It is made once and saved in the
-// browser, so it stays the same after a refresh.
+// A random id for this browser tab, so the back end keeps its recent searches
+// apart from everyone else's. sessionStorage keeps it after a refresh and
+// deletes it when the tab is closed.
 function getVisitorId() {
-  let visitorId = localStorage.getItem('curbcutVisitorId')
+  let visitorId = sessionStorage.getItem('curbcutVisitorId')
 
   if (!visitorId) {
     visitorId = crypto.randomUUID()
-    localStorage.setItem('curbcutVisitorId', visitorId)
+    sessionStorage.setItem('curbcutVisitorId', visitorId)
   }
 
   return visitorId
