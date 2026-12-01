@@ -1,19 +1,13 @@
 import express from 'express'
 import { body, query, validationResult } from 'express-validator'
+import RecentSearch from '../models/RecentSearch.js'
 
 // Gillani's routes: GET /api/recent-searches and POST /api/recent-searches
 const router = express.Router()
 
-// Each browser's recent searches, newest first, kept apart by a visitor id
-// that the browser makes up, like 'a1b2c3' -> ['ramp', 'elevator'].
-// A Map is a list of pairs: get(id) reads a list and set(id, list) saves one.
-// They are only kept while the back end is running, so they are cleared
-// when it restarts. In Sprint 3 they will be saved in the database.
-const searchesByVisitor = new Map()
-
-// Sends the recent searches of one browser, like
+// Sends the recent searches of one browser tab, like
 // GET /api/recent-searches?visitorId=a1b2c3
-function sendRecentSearches(request, response) {
+async function sendRecentSearches(request, response) {
   // Stop if checkVisitorId found a problem
   if (!validationResult(request).isEmpty()) {
     response.status(400).json({ error: 'Send a visitor id.' })
@@ -21,20 +15,20 @@ function sendRecentSearches(request, response) {
   }
 
   const visitorId = request.query.visitorId
+  const saved = await RecentSearch.findOne({ visitorId: visitorId })
 
   // A browser that never searched gets an empty list
-  let searches = searchesByVisitor.get(visitorId)
-
-  if (!searches) {
-    searches = []
+  if (!saved) {
+    response.json([])
+    return
   }
 
-  response.json(searches)
+  response.json(saved.searches)
 }
 
 // Adds a search to the top of one browser's list and sends back the new list.
 // The front end sends something like { "visitorId": "a1b2c3", "search": "ramp" }
-function addRecentSearch(request, response) {
+async function addRecentSearch(request, response) {
   // Stop if checkSearch found a problem
   if (!validationResult(request).isEmpty()) {
     response.status(400).json({ error: 'Send a visitor id and a search.' })
@@ -43,11 +37,12 @@ function addRecentSearch(request, response) {
 
   const visitorId = request.body.visitorId
   const search = request.body.search
+  const saved = await RecentSearch.findOne({ visitorId: visitorId })
 
-  let oldSearches = searchesByVisitor.get(visitorId)
+  let oldSearches = []
 
-  if (!oldSearches) {
-    oldSearches = []
+  if (saved) {
+    oldSearches = saved.searches
   }
 
   // Put the new search first, then the older ones without repeating it.
@@ -60,7 +55,16 @@ function addRecentSearch(request, response) {
     }
   }
 
-  searchesByVisitor.set(visitorId, updatedSearches)
+  // Update this browser's list, or save its first one
+  if (saved) {
+    saved.searches = updatedSearches
+    await saved.save()
+  } else {
+    await RecentSearch.create({
+      visitorId: visitorId,
+      searches: updatedSearches,
+    })
+  }
 
   response.status(201).json(updatedSearches)
 }
