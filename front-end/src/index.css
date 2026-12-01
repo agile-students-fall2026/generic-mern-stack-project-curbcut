@@ -36,6 +36,11 @@ p {
   margin: 0;
 }
 
+/* Keeps every page as wide as the header and bottom bar, padding included */
+main {
+  box-sizing: border-box;
+}
+
 /* Leaves room for the bottom navigation */
 #root {
   min-height: 100svh;
