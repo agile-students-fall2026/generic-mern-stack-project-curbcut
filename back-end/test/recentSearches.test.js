@@ -73,6 +73,14 @@ describe('Recent searches', function () {
     expect(response.status).to.equal(400)
   })
 
+  it('does not save a list instead of text', async function () {
+    const response = await request(app)
+      .post('/api/recent-searches')
+      .send({ visitorId: 'browser-a', search: ['ramp'] })
+
+    expect(response.status).to.equal(400)
+  })
+
   it('needs a visitor id to save a search', async function () {
     const response = await request(app)
       .post('/api/recent-searches')
@@ -86,6 +94,14 @@ describe('Recent searches', function () {
 
     expect(response.status).to.equal(400)
     expect(response.body.error).to.equal('Send a visitor id.')
+  })
+
+  it('needs only one visitor id to send the list', async function () {
+    const response = await request(app).get(
+      '/api/recent-searches?visitorId=browser-a&visitorId=browser-b',
+    )
+
+    expect(response.status).to.equal(400)
   })
 
   it('keeps only the 5 newest searches', async function () {
