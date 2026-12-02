@@ -91,6 +91,8 @@ To run the back-end tests and see the code coverage, run this from `back-end/`:
 npm test
 ```
 
+The tests use their own temporary database, so they do not need a `.env` file and never change the data in MongoDB Atlas. The first run downloads MongoDB for the tests, which can take a minute.
+
 Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The mock data is in `back-end/data/`.
 
 ## UX Design

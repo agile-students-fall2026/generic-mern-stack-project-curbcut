@@ -1,6 +1,7 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import app from '../app.js'
+import RecentSearch from '../models/RecentSearch.js'
 
 // Gillani's tests for GET and POST /api/recent-searches.
 // These tests run in order, and each one adds to the same browser's list.
@@ -45,6 +46,12 @@ describe('Recent searches', function () {
       .send({ visitorId: 'browser-a', search: '  elevator  ' })
 
     expect(response.body).to.deep.equal(['elevator', 'ramp'])
+  })
+
+  it('saves the searches in the database', async function () {
+    const saved = await RecentSearch.findOne({ visitorId: 'browser-a' })
+
+    expect(saved.searches).to.deep.equal(['elevator', 'ramp'])
   })
 
   it('keeps each browser apart', async function () {
