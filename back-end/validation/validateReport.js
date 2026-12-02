@@ -3,7 +3,8 @@ function validateReport(report, locations = []) {
 
   const description = report?.description
   if (typeof description !== 'string' || description.trim() === '') {
-    errors.description = 'Enter a proper description to clarify the situation to the users.'
+    errors.description =
+      'Enter a proper description to clarify the situation to the users.'
   }
 
   const allowedCategories = [
