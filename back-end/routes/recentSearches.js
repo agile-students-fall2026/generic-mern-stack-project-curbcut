@@ -1,4 +1,5 @@
 import express from 'express'
+import { body, query, validationResult } from 'express-validator'
 
 // Gillani's routes: GET /api/recent-searches and POST /api/recent-searches
 const router = express.Router()
@@ -13,13 +14,13 @@ const searchesByVisitor = new Map()
 // Sends the recent searches of one browser, like
 // GET /api/recent-searches?visitorId=a1b2c3
 function sendRecentSearches(request, response) {
-  const visitorId = request.query.visitorId
-
-  // The visitor id must be text that is not empty
-  if (typeof visitorId !== 'string' || visitorId === '') {
+  // Stop if checkVisitorId found a problem
+  if (!validationResult(request).isEmpty()) {
     response.status(400).json({ error: 'Send a visitor id.' })
     return
   }
+
+  const visitorId = request.query.visitorId
 
   // A browser that never searched gets an empty list
   let searches = searchesByVisitor.get(visitorId)
@@ -34,22 +35,14 @@ function sendRecentSearches(request, response) {
 // Adds a search to the top of one browser's list and sends back the new list.
 // The front end sends something like { "visitorId": "a1b2c3", "search": "ramp" }
 function addRecentSearch(request, response) {
-  let visitorId = ''
-  let search = ''
-
-  // Only accept text. A number like 123 or a list would break .trim()
-  if (request.body && typeof request.body.visitorId === 'string') {
-    visitorId = request.body.visitorId
-  }
-
-  if (request.body && typeof request.body.search === 'string') {
-    search = request.body.search.trim()
-  }
-
-  if (visitorId === '' || search === '') {
+  // Stop if checkSearch found a problem
+  if (!validationResult(request).isEmpty()) {
     response.status(400).json({ error: 'Send a visitor id and a search.' })
     return
   }
+
+  const visitorId = request.body.visitorId
+  const search = request.body.search
 
   let oldSearches = searchesByVisitor.get(visitorId)
 
@@ -72,10 +65,19 @@ function addRecentSearch(request, response) {
   response.status(201).json(updatedSearches)
 }
 
-// When someone asks for /api/recent-searches, run sendRecentSearches
-router.get('/', sendRecentSearches)
+// express-validator checks: the visitor id and the search must be text that
+// is not empty. trim() also removes the spaces around the search.
+const checkVisitorId = [query('visitorId').isString().notEmpty()]
 
-// When someone sends a search to /api/recent-searches, run addRecentSearch
-router.post('/', addRecentSearch)
+const checkSearch = [
+  body('visitorId').isString().notEmpty(),
+  body('search').isString().trim().notEmpty(),
+]
+
+// GET /api/recent-searches: check the visitor id, then send the list
+router.get('/', checkVisitorId, sendRecentSearches)
+
+// POST /api/recent-searches: check the search, then save it
+router.post('/', checkSearch, addRecentSearch)
 
 export default router
