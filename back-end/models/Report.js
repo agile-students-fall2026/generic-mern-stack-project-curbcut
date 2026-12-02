@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose'
 
 const photoSchema = new mongoose.Schema(
   {
@@ -6,7 +6,7 @@ const photoSchema = new mongoose.Schema(
     alt: { type: String, required: true },
   },
   { _id: false },
-);
+)
 
 const updateSchema = new mongoose.Schema(
   {
@@ -18,7 +18,7 @@ const updateSchema = new mongoose.Schema(
     photo: { type: photoSchema, default: null },
   },
   { _id: false },
-);
+)
 
 const reportSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
@@ -34,17 +34,17 @@ const reportSchema = new mongoose.Schema({
   photo: { type: photoSchema, default: null },
   updates: { type: [updateSchema], default: [] },
   updateCount: { type: Number, default: 0 },
-});
+})
 
-reportSchema.pre("validate", function () {
-  const hasEntrance = this.entranceId != null;
-  const hasFloor = this.floorId != null;
+reportSchema.pre('validate', function () {
+  const hasEntrance = this.entranceId != null
+  const hasFloor = this.floorId != null
 
   if (hasEntrance === hasFloor) {
-    this.invalidate("entranceId", "Choose exactly one entrance or floor.");
+    this.invalidate('entranceId', 'Choose exactly one entrance or floor.')
   }
-});
+})
 
-const Report = mongoose.model("Report", reportSchema);
+const Report = mongoose.model('Report', reportSchema)
 
-export default Report;
+export default Report
