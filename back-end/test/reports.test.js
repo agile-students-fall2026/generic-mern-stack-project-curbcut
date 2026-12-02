@@ -92,7 +92,7 @@ describe('report routes', function () {
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.description).to.equal(
-        'Describe the barrier in at least 10 words.',
+        'Enter a proper description to clarify the situation to the users.',
       )
       expect(after).to.equal(before)
     })
@@ -237,6 +237,42 @@ describe('report routes', function () {
     const saved = list.body.find((report) => report.id === created.body.id)
     expect(saved.photo).to.deep.equal(created.body.photo)
   })
+
+  it('creates and saves a report with a one-word description', async function () {
+    const originalText = fs.readFileSync('data/reports.json', 'utf-8')
+
+    const report = {
+      buildingId: 'kimmel-center',
+      entranceId: 'kimmel-main',
+      floorId: null,
+      category: 'Blocked ramp',
+      observedAt: '2026-11-01T15:00:00.000Z',
+      description:
+        'Blocked',
+    }
+
+    try {
+      const created = await request(app).post('/api/reports').send(report)
+
+      expect(created.status).to.equal(201)
+      expect(created.body.id).to.be.a('string').and.not.be.empty
+
+      const list = await request(app).get('/api/reports')
+
+      expect(list.status).to.equal(200)
+      expect(list.body).to.be.an('array')
+
+      const savedReport = list.body.find(function (item) {
+        return item.id === created.body.id
+      })
+
+      expect(savedReport).to.be.an('object')
+      expect(savedReport.description).to.equal('Blocked')
+    } finally {
+      fs.writeFileSync('data/reports.json', originalText)
+    }
+  })
+
   it('leaves no report or photo when the report is invalid', async function () {
     const photoDir = 'data/report-photos'
     const listPhotos = () =>
@@ -254,7 +290,7 @@ describe('report routes', function () {
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
-      .field('description', 'Too short')
+      .field('description', ' ')
       .field('observedAt', '2026-11-01T15:00:00.000Z')
       .attach('photo', png, { filename: 'ramp.png', contentType: 'image/png' })
 

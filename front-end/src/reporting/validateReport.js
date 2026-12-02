@@ -23,15 +23,10 @@ function validateReport({ location, category, observedAt, description }) {
     errors.observedAt = 'The observation time cannot be in the future.'
   }
 
-  const trimmedDescription = description.trim()
-  const wordCount =
-    trimmedDescription === '' ? 0 : trimmedDescription.split(/\s+/).length
-
-  if (wordCount < 10) {
-    errors.description = 'Describe the barrier in at least 10 words.'
+  if (typeof description !== 'string' || description.trim() === '') {
+    errors.description =
+      'Enter a proper description to clarify the situation to the users.'
   }
-
   return errors
 }
-
 export default validateReport

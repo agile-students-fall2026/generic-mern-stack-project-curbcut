@@ -35,18 +35,20 @@ describe('validateReport', function () {
   })
 
   describe('description', function () {
-    it('rejects a nine-word description even with extra spaces', function () {
+    it('rejects a whitespace-only description', function () {
       const report = makeValidReport()
-      report.description = '  Several heavy boxes are blocking the main entrance ramp.  '
+      report.description = '    '
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Please use 10 words Atleast.')
+      expect(errors.description).to.equal(
+        'Enter a proper description to clarify the situation to the users.',
+      )
     })
 
-    it('accepts a description with exactly ten words', function () {
+    it('accepts a one-word description', function () {
       const report = makeValidReport()
-      report.description = 'Several heavy boxes are blocking the main entrance ramp today.'
+      report.description = 'Blocked'
 
       const errors = validateReport(report, locations)
 
@@ -59,7 +61,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Describe the barrier in at least 10 words.')
+      expect(errors.description).to.equal(
+        'Enter a proper description to clarify the situation to the users.',
+      )
     })
 
     it('rejects a description that is a number', function () {
@@ -68,7 +72,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.description).to.equal('Describe the barrier in at least 10 words.')
+      expect(errors.description).to.equal(
+        'Enter a proper description to clarify the situation to the users.',
+      )
     })
   })
 
@@ -116,7 +122,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.location).to.equal('Choose a valid entrance or floor for the selected building.')
+      expect(errors.location).to.equal(
+        'Choose a valid entrance or floor for the selected building.',
+      )
     })
 
     it('accepts a floor in the selected building', function () {
@@ -137,7 +145,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.location).to.equal('Choose a valid entrance or floor for the selected building.')
+      expect(errors.location).to.equal(
+        'Choose a valid entrance or floor for the selected building.',
+      )
     })
 
     it('rejects a building selection with no entrance or floor', function () {
@@ -146,7 +156,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.location).to.equal('Choose a valid entrance or floor for the selected building.')
+      expect(errors.location).to.equal(
+        'Choose a valid entrance or floor for the selected building.',
+      )
     })
   })
 
@@ -165,7 +177,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.observedAt).to.equal('The observation time cannot be in the future.')
+      expect(errors.observedAt).to.equal(
+        'The observation time cannot be in the future.',
+      )
     })
 
     it('rejects a missing observation time', function () {
@@ -174,7 +188,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.observedAt).to.equal('Choose a valid observation date and time.')
+      expect(errors.observedAt).to.equal(
+        'Choose a valid observation date and time.',
+      )
     })
 
     it('rejects an invalid observation time', function () {
@@ -183,7 +199,9 @@ describe('validateReport', function () {
 
       const errors = validateReport(report, locations)
 
-      expect(errors.observedAt).to.equal('Choose a valid observation date and time.')
+      expect(errors.observedAt).to.equal(
+        'Choose a valid observation date and time.',
+      )
     })
   })
 })

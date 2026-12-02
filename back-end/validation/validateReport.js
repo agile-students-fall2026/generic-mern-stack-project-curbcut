@@ -2,16 +2,9 @@ function validateReport(report, locations = []) {
   const errors = {}
 
   const description = report?.description
-  if (typeof description !== 'string') {
-    errors.description = 'Describe the barrier in at least 10 words.'
-  } else {
-    const trimmedDescription = description.trim()
-    const wordCount =
-      trimmedDescription === '' ? 0 : trimmedDescription.split(/\s+/).length
-
-    if (wordCount < 10) {
-      errors.description = 'Please use 10 words Atleast.'
-    }
+  if (typeof description !== 'string' || description.trim() === '') {
+    errors.description =
+      'Enter a proper description to clarify the situation to the users.'
   }
 
   const allowedCategories = [
