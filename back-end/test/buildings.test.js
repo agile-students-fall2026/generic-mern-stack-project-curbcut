@@ -1,31 +1,26 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import app from '../app.js'
+import readData from '../data/readData.js'
+import Building from '../models/Building.js'
 
 describe('Building routes', function () {
+  const fixture = readData('buildings.json')
+
+  before(async function () {
+    await Building.insertMany(fixture.buildings)
+  })
+
+  after(async function () {
+    await Building.deleteMany({})
+  })
+
   it('lists available and coming-soon buildings with their existing IDs', async function () {
     const response = await request(app).get('/api/buildings')
 
     expect(response.status).to.equal(200)
     expect(response.headers['content-type']).to.include('application/json')
-    expect(response.body.dataKind).to.equal('mock')
-    expect(response.body.buildings).to.be.an('array')
-
-    const kimmel = response.body.buildings.find(
-      (building) => building.id === 'kimmel-center',
-    )
-    const bobst = response.body.buildings.find(
-      (building) => building.id === 'bobst-library',
-    )
-
-    expect(kimmel).to.include({
-      name: 'Kimmel Center',
-      availability: 'available',
-    })
-    expect(bobst).to.include({
-      name: 'Bobst Library',
-      availability: 'coming-soon',
-    })
+    expect(response.body).to.deep.equal(fixture)
   })
 
   it('returns the selected building and its elevator definitions', async function () {
@@ -57,6 +52,22 @@ describe('Building routes', function () {
       lastVerifiedAt: null,
       elevators: null,
     })
+  })
+
+  it('returns a building added directly to the database', async function () {
+    const building = { ...fixture.buildings[0], id: 'test-building', name: 'Test Building' }
+    await Building.create(building)
+
+    try {
+      const detail = await request(app).get('/api/buildings/test-building')
+      const list = await request(app).get('/api/buildings')
+
+      expect(detail.status).to.equal(200)
+      expect(detail.body).to.deep.equal(building)
+      expect(list.body.buildings).to.deep.include(building)
+    } finally {
+      await Building.deleteOne({ id: building.id })
+    }
   })
 
   it('returns a JSON 404 for an unknown building', async function () {

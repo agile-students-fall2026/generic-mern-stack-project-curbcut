@@ -1,20 +1,18 @@
 import express from 'express'
-import readData from '../data/readData.js'
+import Building from '../models/Building.js'
 
 const router = express.Router()
 
-function sendBuildings(request, response) {
-  const data = readData('buildings.json')
-
-  response.json(data)
+async function sendBuildings(request, response) {
+  const buildings = await Building.find({}, '-_id -__v').sort({ _id: 1 }).lean()
+  response.json({ dataKind: 'mock', buildings })
 }
 
-function sendBuilding(request, response) {
-  const data = readData('buildings.json')
-  const building = data.buildings.find((item) => item.id === request.params.buildingId)
+async function sendBuilding(request, response) {
+  const building = await Building.findOne({ id: request.params.buildingId }, '-_id -__v').lean()
 
   if (!building) {
-    response.status(404).json({ error: "Building not found." })
+    response.status(404).json({ error: 'Building not found.' })
     return
   }
 
