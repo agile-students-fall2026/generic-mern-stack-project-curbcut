@@ -4,19 +4,23 @@ import app from '../app.js'
 import readData from '../data/readData.js'
 import Building from '../models/Building.js'
 import Location from '../models/Location.js'
+import Report from '../models/Report.js'
 
 // Gillani's tests for GET /api/search
 describe('GET /api/search', function () {
-  // Save the buildings and locations from the JSON files in the test database
+  // Save the buildings, locations and reports from the JSON files in the
+  // test database
   before(async function () {
     await Building.insertMany(readData('buildings.json').buildings)
     await Location.insertMany(readData('locations.json'))
+    await Report.insertMany(readData('reports.json'))
   })
 
   // Remove them again, so other tests start without them
   after(async function () {
     await Building.deleteMany({})
     await Location.deleteMany({})
+    await Report.deleteMany({})
   })
 
   it('finds a report by its category', async function () {
@@ -41,6 +45,43 @@ describe('GET /api/search', function () {
     // Kimmel Center has 3 entrances and floors 1 to 5 in locations.json
     expect(response.body.buildings[0].entranceCount).to.equal(3)
     expect(response.body.buildings[0].floorCount).to.equal(5)
+  })
+
+  it('sends how many active reports a building has', async function () {
+    const response = await request(app).get('/api/search?q=kimmel')
+
+    // The one report in reports.json is active and at Kimmel Center
+    expect(response.body.buildings[0].activeReportCount).to.equal(1)
+  })
+
+  it('sends the newest updated report first', async function () {
+    // A second report, updated after the one from reports.json
+    const newer = readData('reports.json')[0]
+    newer.id = 'newer-report'
+    newer.updatedAt = '2026-11-20T12:00:00.000Z'
+    await Report.create(newer)
+
+    const response = await request(app).get('/api/search?q=kimmel')
+
+    expect(response.body.reports[0].id).to.equal('newer-report')
+    expect(response.body.reports[1].id).to.equal('mock-report-1')
+
+    await Report.deleteOne({ id: 'newer-report' })
+  })
+
+  it('finds a report by its entrance address', async function () {
+    // A report at the LaGuardia entrance, whose address is 566 LaGuardia Place
+    const report = readData('reports.json')[0]
+    report.id = 'laguardia-report'
+    report.entranceId = 'kimmel-laguardia'
+    await Report.create(report)
+
+    const response = await request(app).get('/api/search?q=566 laguardia')
+
+    expect(response.body.reports.length).to.equal(1)
+    expect(response.body.reports[0].id).to.equal('laguardia-report')
+
+    await Report.deleteOne({ id: 'laguardia-report' })
   })
 
   it('sends buildings without the fields MongoDB adds', async function () {

@@ -1,13 +1,12 @@
 import express from 'express'
-import readData from '../data/readData.js'
+import Report from '../models/Report.js'
+import findReports from '../search/findReports.js'
 
 // Huzaifa's route: GET /api/browse
 // app.js mounts this router at /api/browse.
 const router = express.Router()
 
-function sendBrowseResults(request, response) {
-  const reports = readData('reports.json')
-  const locations = readData('locations.json')
+async function sendBrowseResults(request, response) {
   const {
     status,
     category,
@@ -39,6 +38,10 @@ function sendBrowseResults(request, response) {
   const selectedBuilding = buildingId || building || ''
   const searchText = typeof search === 'string' ? search.trim().toLowerCase() : ''
 
+  // Reports whose words contain the search text, found the same way as on
+  // the Search page
+  const reports = await findReports(searchText)
+
   // Determine the oldest observation date allowed by the period filter.
   let observationStart = null
   if (observationPeriod === 'today') {
@@ -62,25 +65,10 @@ function sendBrowseResults(request, response) {
 
   // Apply every requested filter before sorting or slicing the result.
   const matchingReports = reports.filter((report) => {
-    const location = locations.find((item) =>
-      item.locationId === report.entranceId || item.locationId === report.floorId,
-    )
-
-    const searchableText = [
-      report.category,
-      report.description,
-      report.title,
-      report.status,
-      location?.buildingName,
-      location?.locationName,
-      location?.location,
-    ].filter(Boolean).join(' ').toLowerCase()
-
     return (
       (!status || status === 'All' || report.status === status) &&
       (!category || category === 'All' || report.category === category) &&
       (!selectedBuilding || report.buildingId === selectedBuilding) &&
-      (!searchText || searchableText.includes(searchText)) &&
       (!observationStart || new Date(report.observedAt) >= observationStart)
     )
   })
@@ -105,7 +93,7 @@ function sendBrowseResults(request, response) {
   const totalPages = Math.ceil(total / parsedPageSize)
   const start = (parsedPage - 1) * parsedPageSize
   const pageReports = matchingReports.slice(start, start + parsedPageSize)
-  const categories = [...new Set(reports.map((report) => report.category))].sort()
+  const categories = (await Report.distinct('category')).sort()
 
   response.json({
     reports: pageReports,
