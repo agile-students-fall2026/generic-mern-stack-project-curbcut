@@ -1,10 +1,10 @@
-import jwt from 'jsonwebtoken'
+import jwt from "jsonwebtoken";
 
-const DEVELOPMENT_SECRET = 'curbcut-development-secret'
+const DEVELOPMENT_SECRET = "curbcut-development-secret";
 
 // Creates the token used by registration and login responses.
 export function createAuthToken(user) {
-  const secret = process.env.JWT_SECRET || DEVELOPMENT_SECRET
+  const secret = process.env.JWT_SECRET || DEVELOPMENT_SECRET;
 
   return jwt.sign(
     {
@@ -13,15 +13,15 @@ export function createAuthToken(user) {
     },
     secret,
     {
-      expiresIn: '7d',
-      issuer: 'curbcut',
+      expiresIn: "7d",
+      issuer: "curbcut",
     },
-  )
+  );
 }
 
 // Verifies tokens for future protected routes.
 export function verifyAuthToken(token) {
-  const secret = process.env.JWT_SECRET || DEVELOPMENT_SECRET
+  const secret = process.env.JWT_SECRET || DEVELOPMENT_SECRET;
 
-  return jwt.verify(token, secret, { issuer: 'curbcut' })
+  return jwt.verify(token, secret, { issuer: "curbcut" });
 }
