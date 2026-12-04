@@ -91,3 +91,56 @@ describe('User registration', function () {
     )
   })
 })
+
+describe('User login', function () {
+  beforeEach(async function () {
+    await User.deleteMany({})
+
+    await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'login@example.com', password: 'password123' })
+  })
+
+  it('logs in with a valid email and password', async function () {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: ' LOGIN@example.com ', password: 'password123' })
+
+    expect(response.status).to.equal(200)
+    expect(response.body.token).to.be.a('string')
+    expect(response.body.user.email).to.equal('login@example.com')
+
+    const decoded = jwt.verify(
+      response.body.token,
+      process.env.JWT_SECRET || 'curbcut-development-secret',
+    )
+    expect(decoded.email).to.equal('login@example.com')
+  })
+
+  it('uses one error message for an unknown email', async function () {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'unknown@example.com', password: 'password123' })
+
+    expect(response.status).to.equal(401)
+    expect(response.body.error).to.equal('Email or password is incorrect')
+  })
+
+  it('uses one error message for a wrong password', async function () {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'login@example.com', password: 'wrong-password' })
+
+    expect(response.status).to.equal(401)
+    expect(response.body.error).to.equal('Email or password is incorrect')
+  })
+
+  it('uses one error message for missing login fields', async function () {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({})
+
+    expect(response.status).to.equal(401)
+    expect(response.body.error).to.equal('Email or password is incorrect')
+  })
+})

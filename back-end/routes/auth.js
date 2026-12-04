@@ -61,6 +61,52 @@ async function register(request, response, next) {
   }
 }
 
+// Logs in an existing account and returns the same JWT shape as registration.
+async function login(request, response, next) {
+  const result = validationResult(request)
+
+  // For login, any missing or malformed credentials use one safe message.
+  if (!result.isEmpty()) {
+    return response.status(401).json({
+      error: 'Email or password is incorrect',
+    })
+  }
+
+  const email = request.body.email.trim().toLowerCase()
+  const password = request.body.password
+
+  try {
+    const user = await User.findOne({ email }).select('+passwordHash')
+
+    if (!user) {
+      return response.status(401).json({
+        error: 'Email or password is incorrect',
+      })
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash)
+
+    if (!passwordMatches) {
+      return response.status(401).json({
+        error: 'Email or password is incorrect',
+      })
+    }
+
+    const token = jwt.sign(
+      { sub: user.id, email: user.email },
+      process.env.JWT_SECRET || 'curbcut-development-secret',
+      { expiresIn: '7d' },
+    )
+
+    return response.json({
+      token,
+      user: { id: user.id, email: user.email },
+    })
+  } catch (error) {
+    return next(error)
+  }
+}
+
 // express-validator checks and removes surrounding whitespace before saving.
 const checkRegistration = [
   body('email')
@@ -84,6 +130,12 @@ const checkRegistration = [
     .withMessage('Password must be at least 8 characters.'),
 ]
 
+const checkLogin = [
+  body('email').isString().trim().notEmpty().isEmail(),
+  body('password').isString().notEmpty(),
+]
+
 router.post('/register', checkRegistration, register)
+router.post('/login', checkLogin, login)
 
 export default router
