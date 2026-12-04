@@ -24,6 +24,9 @@ describe('User registration', function () {
       process.env.JWT_SECRET || 'curbcut-development-secret',
     )
     expect(decoded.email).to.equal('huzaifa@example.com')
+    expect(decoded.sub).to.equal(response.body.user.id)
+    expect(decoded.iss).to.equal('curbcut')
+    expect(decoded.exp - decoded.iat).to.equal(7 * 24 * 60 * 60)
 
     const savedUser = await User.findOne({ email: 'huzaifa@example.com' })
       .select('+passwordHash')
@@ -115,6 +118,8 @@ describe('User login', function () {
       process.env.JWT_SECRET || 'curbcut-development-secret',
     )
     expect(decoded.email).to.equal('login@example.com')
+    expect(decoded.sub).to.equal(response.body.user.id)
+    expect(decoded.iss).to.equal('curbcut')
   })
 
   it('uses one error message for an unknown email', async function () {

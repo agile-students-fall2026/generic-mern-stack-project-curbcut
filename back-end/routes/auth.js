@@ -1,8 +1,8 @@
 import express from 'express'
 import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
 import { body, validationResult } from 'express-validator'
 import User from '../models/User.js'
+import { createAuthToken } from '../utils/authToken.js'
 
 const router = express.Router()
 
@@ -39,11 +39,7 @@ async function register(request, response, next) {
     // Never save or send the original password.
     const passwordHash = await bcrypt.hash(password, 12)
     const user = await User.create({ email, passwordHash })
-    const token = jwt.sign(
-      { sub: user.id, email: user.email },
-      process.env.JWT_SECRET || 'curbcut-development-secret',
-      { expiresIn: '7d' },
-    )
+    const token = createAuthToken(user)
 
     return response.status(201).json({
       token,
@@ -92,11 +88,7 @@ async function login(request, response, next) {
       })
     }
 
-    const token = jwt.sign(
-      { sub: user.id, email: user.email },
-      process.env.JWT_SECRET || 'curbcut-development-secret',
-      { expiresIn: '7d' },
-    )
+    const token = createAuthToken(user)
 
     return response.json({
       token,
