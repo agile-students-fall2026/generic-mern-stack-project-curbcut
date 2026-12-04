@@ -41,6 +41,30 @@ describe('User registration', function () {
     expect(response.body.errors.email).to.equal('Enter a valid email.')
   })
 
+  it('rejects missing email and password fields', async function () {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({})
+
+    expect(response.status).to.equal(400)
+    expect(response.body.errors.email).to.equal('Enter a valid email.')
+    expect(response.body.errors.password).to.equal(
+      'Password must be at least 8 characters.',
+    )
+  })
+
+  it('rejects non-string email and password values', async function () {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 12345, password: ['password123'] })
+
+    expect(response.status).to.equal(400)
+    expect(response.body.errors.email).to.equal('Enter a valid email.')
+    expect(response.body.errors.password).to.equal(
+      'Password must be at least 8 characters.',
+    )
+  })
+
   it('rejects a password shorter than 8 characters', async function () {
     const response = await request(app)
       .post('/api/auth/register')
