@@ -7,6 +7,7 @@ import app from '../app.js'
 import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
+import Report from '../models/Report.js'
 
 describe('report routes', function () {
   const originalDirectory = process.cwd()
@@ -24,15 +25,17 @@ describe('report routes', function () {
     process.chdir(testDirectory)
   })
 
-  afterEach(function () {
+  afterEach(async function () {
     process.chdir(originalDirectory)
     fs.rmSync(testDirectory, { recursive: true, force: true })
+    await Report.deleteMany({})
   })
 
   describe('GET /api/reports', function () {
     it('returns the seeded report with its original fields', async function () {
+      const fixtures = JSON.parse(fs.readFileSync('data/reports.json', 'utf8'))
+      await Report.create(fixtures)
       const response = await request(app).get('/api/reports')
-
       expect(response.status).to.equal(200)
       expect(response.body).to.be.an('array')
 
@@ -56,27 +59,22 @@ describe('report routes', function () {
           alt: 'Placeholder image for the blocked ramp report',
         },
         status: 'Active',
+        updates: [],
+        updateCount: 0,
       })
     })
+
     it('returns an empty list when no reports exist', async function () {
-      const originalText = fs.readFileSync('data/reports.json', 'utf-8')
+      const response = await request(app).get('/api/reports')
 
-      try {
-        fs.writeFileSync('data/reports.json', '[]')
-
-        const response = await request(app).get('/api/reports')
-
-        expect(response.status).to.equal(200)
-        expect(response.body).to.deep.equal([])
-      } finally {
-        fs.writeFileSync('data/reports.json', originalText)
-      }
+      expect(response.status).to.equal(200)
+      expect(response.body).to.deep.equal([])
     })
   })
 
   describe('POST /api/reports', function () {
     it('rejects a report with a numeric description and leaves stored reports unchanged', async function () {
-      const before = fs.readFileSync('data/reports.json', 'utf-8')
+      const reportCountBefore = await Report.countDocuments()
 
       const report = {
         buildingId: 'kimmel-center',
@@ -94,7 +92,7 @@ describe('report routes', function () {
       expect(response.body.errors.description).to.equal(
         'Enter a proper description to clarify the situation to the users.',
       )
-      expect(after).to.equal(before)
+      expect(await Report.countDocuments()).to.equal(reportCountBefore)
     })
     it('rejects a report with a missing observation time', async function () {
       const report = {
@@ -150,7 +148,7 @@ describe('report routes', function () {
     })
 
     it('rejects a valid floor with an invalid entrance and leaves stored reports unchanged', async function () {
-      const before = fs.readFileSync('data/reports.json', 'utf-8')
+      const reportCountBefore = await Report.countDocuments()
 
       const report = {
         buildingId: 'kimmel-center',
@@ -162,18 +160,13 @@ describe('report routes', function () {
           'The elevator on the first floor is out of service and blocking wheelchair access.',
       }
 
-      try {
-        const response = await request(app).post('/api/reports').send(report)
-        const after = fs.readFileSync('data/reports.json', 'utf-8')
+      const response = await request(app).post('/api/reports').send(report)
 
-        expect(response.status).to.equal(400)
-        expect(response.body.errors.location).to.equal(
-          'Choose a valid entrance or floor for the selected building.',
-        )
-        expect(after).to.equal(before)
-      } finally {
-        fs.writeFileSync('data/reports.json', before)
-      }
+      expect(response.status).to.equal(400)
+      expect(response.body.errors.location).to.equal(
+        'Choose a valid entrance or floor for the selected building.',
+      )
+      expect(await Report.countDocuments()).to.equal(reportCountBefore)
     })
   })
 
@@ -247,8 +240,7 @@ describe('report routes', function () {
       floorId: null,
       category: 'Blocked ramp',
       observedAt: '2026-11-01T15:00:00.000Z',
-      description:
-        'Blocked',
+      description: 'Blocked',
     }
 
     try {
@@ -278,7 +270,7 @@ describe('report routes', function () {
     const listPhotos = () =>
       fs.existsSync(photoDir) ? fs.readdirSync(photoDir).sort() : []
 
-    const reportsBefore = fs.readFileSync('data/reports.json', 'utf8')
+    const reportCountBefore = await Report.countDocuments()
     const photosBefore = listPhotos()
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXZkAAAAASUVORK5CYII=',
@@ -297,7 +289,7 @@ describe('report routes', function () {
     expect(response.status).to.equal(400)
     expect(response.body.errors).to.have.property('description')
     expect(response.body.errors).to.not.have.property('photo')
-    expect(fs.readFileSync('data/reports.json', 'utf8')).to.equal(reportsBefore)
+    expect(await Report.countDocuments()).to.equal(reportCountBefore)
     expect(listPhotos()).to.deep.equal(photosBefore)
   })
 })
