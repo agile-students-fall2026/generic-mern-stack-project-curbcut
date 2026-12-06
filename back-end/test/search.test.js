@@ -84,6 +84,57 @@ describe('GET /api/search', function () {
     await Report.deleteOne({ id: 'laguardia-report' })
   })
 
+  it('finds a report by its description', async function () {
+    const response = await request(app).get('/api/search?q=large boxes')
+
+    expect(response.body.reports.length).to.equal(1)
+    expect(response.body.reports[0].id).to.equal('mock-report-1')
+  })
+
+  it('finds a floor report by its floor name', async function () {
+    // A report on floor 3 instead of at an entrance
+    const report = readData('reports.json')[0]
+    report.id = 'floor-report'
+    report.entranceId = null
+    report.floorId = 'kimmel-floor-3'
+    await Report.create(report)
+
+    const response = await request(app).get('/api/search?q=floor 3')
+
+    expect(response.body.reports.length).to.equal(1)
+    expect(response.body.reports[0].id).to.equal('floor-report')
+
+    await Report.deleteOne({ id: 'floor-report' })
+  })
+
+  it('does not count resolved reports as active', async function () {
+    // A second report at Kimmel Center that was cleared
+    const report = readData('reports.json')[0]
+    report.id = 'resolved-report'
+    report.status = 'Resolved'
+    await Report.create(report)
+
+    const response = await request(app).get('/api/search?q=kimmel')
+
+    // Still only the one active report from reports.json
+    expect(response.body.buildings[0].activeReportCount).to.equal(1)
+
+    await Report.deleteOne({ id: 'resolved-report' })
+  })
+
+  it('sends no reports when none are saved', async function () {
+    await Report.deleteMany({})
+
+    const response = await request(app).get('/api/search')
+
+    expect(response.status).to.equal(200)
+    expect(response.body.reports).to.deep.equal([])
+    expect(response.body.buildings[0].activeReportCount).to.equal(0)
+
+    // Put the report back for the tests after this one
+    await Report.insertMany(readData('reports.json'))
+  })
+
   it('sends buildings without the fields MongoDB adds', async function () {
     const response = await request(app).get('/api/search?q=kimmel')
 
