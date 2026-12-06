@@ -1,14 +1,13 @@
 import express from 'express'
-import fs from 'fs'
+import requireAuth from '../middleware/requireAuth.js'
+import Report from '../models/Report.js'
 import { randomUUID } from 'node:crypto'
-import readData from '../data/readData.js'
 import validateUpdate from '../validation/validateUpdate.js'
 
 const router = express.Router()
 
-function sendReport(request, response) {
-  const reports = readData('reports.json')
-  const report = reports.find((item) => item.id === request.params.reportId)
+async function sendReport(request, response) {
+  const report = await Report.findOne({ id: request.params.reportId }, '-_id -__v').lean()
 
   if (!report) {
     response.status(404).json({ error: 'Report not found.' })
@@ -19,17 +18,14 @@ function sendReport(request, response) {
   response.json({ ...report, updates, updateCount: updates.length })
 }
 
-function addUpdate(request, response) {
-  const reports = readData('reports.json')
-  const report = reports.find((item) => item.id === request.params.reportId)
-
-  if (!report) {
-    response.status(404).json({ error: 'Report not found.' })
-    return
-  }
-
+async function addUpdate(request, response) {
+  const reportId = request.params.reportId
   const errors = validateUpdate(request.body)
   if (Object.keys(errors).length > 0) {
+    if (!(await Report.exists({ id: reportId }))) {
+      response.status(404).json({ error: 'Report not found.' })
+      return
+    }
     response.status(400).json({ errors })
     return
   }
@@ -38,30 +34,34 @@ function addUpdate(request, response) {
 
   const update = {
     id: randomUUID(),
-    reportId: report.id,
+    reportId,
     choice,
     note: note.trim(),
     createdAt: new Date().toISOString(),
     photo: null,
   }
 
-  report.updates = [...(report.updates || []), update]
-  report.updateCount = report.updates.length
-  report.updatedAt = update.createdAt
-  report.status = 'Active'
+  const report = await Report.findOneAndUpdate(
+    { id: reportId },
+    {
+      $push: { updates: update },
+      $inc: { updateCount: 1 },
+      $max: { updatedAt: new Date(update.createdAt) },
+      $set: { status: 'Active' },
+    },
+    { returnDocument: 'after', projection: '-_id -__v', runValidators: true },
+  ).lean()
 
-  const temporaryPath = `data/reports-${update.id}.tmp`
-  try {
-    fs.writeFileSync(temporaryPath, JSON.stringify(reports, null, 2) + '\n')
-    fs.renameSync(temporaryPath, 'data/reports.json')
-  } finally {
-    fs.rmSync(temporaryPath, { force: true })
+  if (!report) {
+    response.status(404).json({ error: 'Report not found.' })
+    return
   }
 
+  report.updateCount = report.updates.length
   response.status(201).json(report)
 }
 
 router.get('/:reportId', sendReport)
-router.post('/:reportId/updates', addUpdate)
+router.post('/:reportId/updates', requireAuth, addUpdate)
 
 export default router
