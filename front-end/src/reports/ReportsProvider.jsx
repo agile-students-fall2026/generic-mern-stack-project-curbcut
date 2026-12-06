@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AuthContext } from '../auth/AuthContext'
 import ReportsContext from './ReportsContext'
 import validateReport from '../reporting/validateReport'
 import validateUpdate from './validateUpdate'
 
 function ReportsProvider({ children }) {
+  const { token } = useContext(AuthContext)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -120,7 +122,10 @@ function ReportsProvider({ children }) {
         observedAt,
       }
 
-      const options = { method: 'POST' }
+      const options = {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }
 
       if (photoFile) {
         const body = new FormData()
@@ -130,7 +135,7 @@ function ReportsProvider({ children }) {
         body.append('photo', photoFile)
         options.body = body
       } else {
-        options.headers = { 'Content-Type': 'application/json' }
+        options.headers['Content-Type'] = 'application/json'
         options.body = JSON.stringify(fields)
       }
 

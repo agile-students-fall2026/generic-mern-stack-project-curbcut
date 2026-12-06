@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AuthContext } from '../auth/AuthContext'
 import PhotoSelector from '../reporting/PhotoSelector'
 import validateUpdate from './validateUpdate'
 import '../reporting/ReportForm.css'
@@ -10,6 +11,7 @@ function AddUpdateForm({
   onCancel,
   onSuccess,
 }) {
+  const { token } = useContext(AuthContext)
   const [choice, setChoice] = useState(initialChoice)
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(null)
@@ -63,7 +65,10 @@ function AddUpdateForm({
         `/api/reports/${encodeURIComponent(report.id)}/updates`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({ choice, note: note.trim() }),
         },
       )
