@@ -6,6 +6,7 @@ import request from 'supertest'
 import app from '../app.js'
 import fs from 'fs'
 import path from 'node:path'
+import authenticatedPost from './helpers/authenticatedPost.js'
 import Report from '../models/Report.js'
 
 describe('report routes', function () {
@@ -19,6 +20,10 @@ describe('report routes', function () {
       observedAt: '2026-11-01T15:00:00.000Z',
     }
   }
+
+  beforeEach(async function () {
+    await Report.deleteMany({})
+  })
 
   afterEach(async function () {
     await Report.deleteMany({})
@@ -93,6 +98,19 @@ describe('report routes', function () {
   })
 
   describe('POST /api/reports', function () {
+    it('rejects missing and invalid bearer tokens', async function () {
+      const missing = await request(app).post('/api/reports').send({})
+      const invalid = await request(app)
+        .post('/api/reports')
+        .set('Authorization', 'Bearer invalid-token')
+        .send({})
+
+      expect(missing.status).to.equal(401)
+      expect(invalid.status).to.equal(401)
+      expect(missing.body.error).to.equal('Authentication required.')
+      expect(invalid.body.error).to.equal('Authentication required.')
+    })
+
     const descriptionError =
       'Enter a proper description to clarify the situation to the users.'
     const categoryError = 'Choose a valid category.'
@@ -181,9 +199,9 @@ describe('report routes', function () {
         const submission = { ...validSubmission(), ...changes }
         const countBefore = await Report.countDocuments()
 
-        const response = await request(app)
-          .post('/api/reports')
-          .send(submission)
+        const response = await authenticatedPost(app, '/api/reports').send(
+          submission,
+        )
 
         expect(response.status).to.equal(400)
         expect(response.body.errors[field]).to.equal(message)
@@ -202,7 +220,7 @@ describe('report routes', function () {
           'Several heavy delivery boxes are blocking wheelchair access to the main entrance.',
       }
 
-      const created = await request(app).post('/api/reports').send(report)
+      const created = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(created.status).to.equal(201)
       expect(created.body.id).to.be.a('string').and.not.be.empty
@@ -233,7 +251,7 @@ describe('report routes', function () {
           'The elevator on the first floor is out of service and blocking wheelchair access.',
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      const response = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.location).to.equal(
@@ -245,8 +263,7 @@ describe('report routes', function () {
 
   it('rejects a text file uploaded as a PNG', async function () {
     const countBefore = await Report.countDocuments()
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -269,12 +286,14 @@ describe('report routes', function () {
 
   it('rejects a photo larger than 5 MB', async function () {
     const countBefore = await Report.countDocuments()
-    const response = await request(app)
-      .post('/api/reports')
-      .attach('photo', Buffer.alloc(5_000_001), {
+    const response = await authenticatedPost(app, '/api/reports').attach(
+      'photo',
+      Buffer.alloc(5_000_001),
+      {
         filename: 'large.png',
         contentType: 'image/png',
-      })
+      },
+    )
 
     expect(response.status).to.equal(400)
     expect(response.body.errors.photo).to.equal(
@@ -288,8 +307,7 @@ describe('report routes', function () {
       'base64',
     )
 
-    const created = await request(app)
-      .post('/api/reports')
+    const created = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -323,7 +341,9 @@ describe('report routes', function () {
   it('creates and saves a report with a one-word description', async function () {
     const submission = validSubmission()
 
-    const created = await request(app).post('/api/reports').send(submission)
+    const created = await authenticatedPost(app, '/api/reports').send(
+      submission,
+    )
 
     expect(created.status).to.equal(201)
     expect(created.body.id).to.be.a('string').and.not.be.empty
@@ -356,8 +376,7 @@ describe('report routes', function () {
       'base64',
     )
 
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')

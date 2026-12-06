@@ -12,6 +12,11 @@ if (!process.env.MONGODB_URI) {
   process.exit(1)
 }
 
+if (!process.env.JWT_SECRET) {
+  console.log('JWT_SECRET is missing. Add it to the .env file.')
+  process.exit(1)
+}
+
 // Connect to the MongoDB Atlas database, and stop if it does not work
 try {
   await mongoose.connect(process.env.MONGODB_URI)
