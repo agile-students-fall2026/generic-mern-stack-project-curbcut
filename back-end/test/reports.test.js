@@ -5,29 +5,22 @@ import { expect } from 'chai'
 import request from 'supertest'
 import app from '../app.js'
 import fs from 'fs'
-import os from 'node:os'
 import path from 'node:path'
 import Report from '../models/Report.js'
 
 describe('report routes', function () {
-  const originalDirectory = process.cwd()
-  let testDirectory
-
-  beforeEach(function () {
-    testDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'curbcut-reports-'))
-    fs.cpSync(
-      path.join(originalDirectory, 'data'),
-      path.join(testDirectory, 'data'),
-      {
-        recursive: true,
-      },
-    )
-    process.chdir(testDirectory)
-  })
+  function validSubmission() {
+    return {
+      buildingId: 'kimmel-center',
+      entranceId: 'kimmel-main',
+      floorId: null,
+      category: 'Blocked ramp',
+      description: 'Blocked',
+      observedAt: '2026-11-01T15:00:00.000Z',
+    }
+  }
 
   afterEach(async function () {
-    process.chdir(originalDirectory)
-    fs.rmSync(testDirectory, { recursive: true, force: true })
     await Report.deleteMany({})
   })
 
@@ -70,51 +63,135 @@ describe('report routes', function () {
       expect(response.status).to.equal(200)
       expect(response.body).to.deep.equal([])
     })
+
+    it('returns two reports in newest-created-first order', async function () {
+      const older = {
+        ...validSubmission(),
+        id: 'older-report',
+        status: 'Active',
+        createdAt: '2026-11-02T12:00:00.000Z',
+        updatedAt: '2026-11-04T12:00:00.000Z',
+      }
+
+      const newer = {
+        ...validSubmission(),
+        id: 'newer-report',
+        status: 'Active',
+        createdAt: '2026-11-03T12:00:00.000Z',
+        updatedAt: '2026-11-03T12:00:00.000Z',
+      }
+
+      await Report.create(older)
+      await Report.create(newer)
+
+      const response = await request(app).get('/api/reports')
+
+      expect(response.status).to.equal(200)
+      const ids = response.body.map((report) => report.id)
+      expect(ids).to.deep.equal([newer.id, older.id])
+    })
   })
 
   describe('POST /api/reports', function () {
-    it('rejects a report with a numeric description and leaves stored reports unchanged', async function () {
-      const reportCountBefore = await Report.countDocuments()
+    const descriptionError =
+      'Enter a proper description to clarify the situation to the users.'
+    const categoryError = 'Choose a valid category.'
+    const locationError =
+      'Choose a valid entrance or floor for the selected building.'
+    const timeError = 'Choose a valid observation date and time.'
 
-      const report = {
-        buildingId: 'kimmel-center',
-        entranceId: 'kimmel-main',
-        floorId: null,
-        category: 'Blocked ramp',
-        observedAt: '2026-11-01T15:00:00.000Z',
-        description: 123,
-      }
+    const invalidCases = [
+      [
+        'missing description',
+        { description: undefined },
+        'description',
+        descriptionError,
+      ],
+      [
+        'numeric description',
+        { description: 123 },
+        'description',
+        descriptionError,
+      ],
+      [
+        'empty description',
+        { description: '' },
+        'description',
+        descriptionError,
+      ],
+      [
+        'whitespace-only description',
+        { description: '   ' },
+        'description',
+        descriptionError,
+      ],
+      ['missing category', { category: undefined }, 'category', categoryError],
+      [
+        'unsupported category',
+        { category: 'Unknown' },
+        'category',
+        categoryError,
+      ],
+      [
+        'missing building',
+        { buildingId: undefined },
+        'location',
+        locationError,
+      ],
+      [
+        'both entrance and floor',
+        { floorId: 'kimmel-floor-1' },
+        'location',
+        locationError,
+      ],
+      [
+        'neither entrance nor floor',
+        { entranceId: null },
+        'location',
+        locationError,
+      ],
+      [
+        'unknown building',
+        { buildingId: 'another-building' },
+        'location',
+        locationError,
+      ],
+      [
+        'missing observation time',
+        { observedAt: undefined },
+        'observedAt',
+        timeError,
+      ],
+      [
+        'malformed observation time',
+        { observedAt: 'yesterday' },
+        'observedAt',
+        timeError,
+      ],
+      [
+        'future observation time',
+        { observedAt: new Date(Date.now() + 86_400_000).toISOString() },
+        'observedAt',
+        'The observation time cannot be in the future.',
+      ],
+    ]
 
-      const response = await request(app).post('/api/reports').send(report)
-      const after = fs.readFileSync('data/reports.json', 'utf-8')
+    for (const [name, changes, field, message] of invalidCases) {
+      it(`rejects ${name} without saving a report`, async function () {
+        const submission = { ...validSubmission(), ...changes }
+        const countBefore = await Report.countDocuments()
 
-      expect(response.status).to.equal(400)
-      expect(response.body.errors.description).to.equal(
-        'Enter a proper description to clarify the situation to the users.',
-      )
-      expect(await Report.countDocuments()).to.equal(reportCountBefore)
-    })
-    it('rejects a report with a missing observation time', async function () {
-      const report = {
-        buildingId: 'kimmel-center',
-        entranceId: 'kimmel-main',
-        floorId: null,
-        category: 'Blocked ramp',
-        description:
-          'The main entrance ramp is blocked by several large boxes.',
-      }
+        const response = await request(app)
+          .post('/api/reports')
+          .send(submission)
 
-      const response = await request(app).post('/api/reports').send(report)
-
-      expect(response.status).to.equal(400)
-      expect(response.body.errors.observedAt).to.equal(
-        'Choose a valid observation date and time.',
-      )
-    })
+        expect(response.status).to.equal(400)
+        expect(response.body.errors[field]).to.equal(message)
+        expect(await Report.countDocuments()).to.equal(countBefore)
+      })
+    }
 
     it('creates a valid report and returns it in GET /api/reports', async function () {
-      const originalText = fs.readFileSync('data/reports.json', 'utf-8')
-
       const report = {
         buildingId: 'kimmel-center',
         entranceId: 'kimmel-main',
@@ -125,26 +202,22 @@ describe('report routes', function () {
           'Several heavy delivery boxes are blocking wheelchair access to the main entrance.',
       }
 
-      try {
-        const created = await request(app).post('/api/reports').send(report)
+      const created = await request(app).post('/api/reports').send(report)
 
-        expect(created.status).to.equal(201)
-        expect(created.body.id).to.be.a('string').and.not.be.empty
+      expect(created.status).to.equal(201)
+      expect(created.body.id).to.be.a('string').and.not.be.empty
 
-        const list = await request(app).get('/api/reports')
+      const list = await request(app).get('/api/reports')
 
-        expect(list.status).to.equal(200)
-        expect(list.body).to.be.an('array')
+      expect(list.status).to.equal(200)
+      expect(list.body).to.be.an('array')
 
-        const savedReport = list.body.find(function (item) {
-          return item.id === created.body.id
-        })
+      const savedReport = list.body.find(function (item) {
+        return item.id === created.body.id
+      })
 
-        expect(savedReport).to.be.an('object')
-        expect(savedReport.description).to.equal(report.description.trim())
-      } finally {
-        fs.writeFileSync('data/reports.json', originalText)
-      }
+      expect(savedReport).to.be.an('object')
+      expect(savedReport.description).to.equal(report.description.trim())
     })
 
     it('rejects a valid floor with an invalid entrance and leaves stored reports unchanged', async function () {
@@ -171,6 +244,7 @@ describe('report routes', function () {
   })
 
   it('rejects a text file uploaded as a PNG', async function () {
+    const countBefore = await Report.countDocuments()
     const response = await request(app)
       .post('/api/reports')
       .field('buildingId', 'kimmel-center')
@@ -190,9 +264,11 @@ describe('report routes', function () {
     expect(response.body.errors.photo).to.equal(
       'Choose a valid JPEG or PNG photo.',
     )
+    expect(await Report.countDocuments()).to.equal(countBefore)
   })
 
   it('rejects a photo larger than 5 MB', async function () {
+    const countBefore = await Report.countDocuments()
     const response = await request(app)
       .post('/api/reports')
       .attach('photo', Buffer.alloc(5_000_001), {
@@ -204,6 +280,7 @@ describe('report routes', function () {
     expect(response.body.errors.photo).to.equal(
       'Choose a photo no larger than 5 MB.',
     )
+    expect(await Report.countDocuments()).to.equal(countBefore)
   })
   it('saves a valid PNG with the report', async function () {
     const png = Buffer.from(
@@ -223,46 +300,48 @@ describe('report routes', function () {
       .field('observedAt', '2026-11-01T15:00:00.000Z')
       .attach('photo', png, { filename: 'ramp.png', contentType: 'image/png' })
 
-    expect(created.status).to.equal(201)
-    expect(created.body.photo).to.exist
+    try {
+      expect(created.status).to.equal(201)
+      expect(created.body.photo).to.exist
 
-    const list = await request(app).get('/api/reports')
-    const saved = list.body.find((report) => report.id === created.body.id)
-    expect(saved.photo).to.deep.equal(created.body.photo)
+      const list = await request(app).get('/api/reports')
+      const saved = list.body.find((report) => report.id === created.body.id)
+      expect(saved.photo).to.deep.equal(created.body.photo)
+      const downloaded = await request(app).get(created.body.photo.url)
+      expect(downloaded.status).to.equal(200)
+      expect(downloaded.type).to.equal('image/png')
+      expect(downloaded.body.equals(png)).to.equal(true)
+    } finally {
+      const photoUrl = created.body?.photo?.url
+      if (photoUrl) {
+        const filename = path.basename(photoUrl)
+        fs.rmSync(path.join('data', 'report-photos', filename), { force: true })
+      }
+    }
   })
 
   it('creates and saves a report with a one-word description', async function () {
-    const originalText = fs.readFileSync('data/reports.json', 'utf-8')
+    const submission = validSubmission()
 
-    const report = {
-      buildingId: 'kimmel-center',
-      entranceId: 'kimmel-main',
-      floorId: null,
-      category: 'Blocked ramp',
-      observedAt: '2026-11-01T15:00:00.000Z',
-      description: 'Blocked',
+    const created = await request(app).post('/api/reports').send(submission)
+
+    expect(created.status).to.equal(201)
+    expect(created.body.id).to.be.a('string').and.not.be.empty
+    expect(created.body.status).to.equal('Active')
+    expect(created.body.photo).to.equal(null)
+    expect(created.body.observedAt).to.equal(submission.observedAt)
+
+    for (const timestamp of [created.body.createdAt, created.body.updatedAt]) {
+      expect(timestamp).to.be.a('string')
+      expect(Number.isFinite(Date.parse(timestamp))).to.equal(true)
     }
 
-    try {
-      const created = await request(app).post('/api/reports').send(report)
+    const list = await request(app).get('/api/reports')
+    expect(list.status).to.equal(200)
 
-      expect(created.status).to.equal(201)
-      expect(created.body.id).to.be.a('string').and.not.be.empty
-
-      const list = await request(app).get('/api/reports')
-
-      expect(list.status).to.equal(200)
-      expect(list.body).to.be.an('array')
-
-      const savedReport = list.body.find(function (item) {
-        return item.id === created.body.id
-      })
-
-      expect(savedReport).to.be.an('object')
-      expect(savedReport.description).to.equal('Blocked')
-    } finally {
-      fs.writeFileSync('data/reports.json', originalText)
-    }
+    const matches = list.body.filter((report) => report.id === created.body.id)
+    expect(matches).to.have.lengthOf(1)
+    expect(matches[0].description).to.equal('Blocked')
   })
 
   it('leaves no report or photo when the report is invalid', async function () {
