@@ -1,5 +1,8 @@
+import { randomBytes } from 'node:crypto'
 import mongoose from 'mongoose'
 import { MongoMemoryServer } from 'mongodb-memory-server'
+
+process.env.JWT_SECRET ??= randomBytes(32).toString('hex')
 
 // The tests use their own empty database that only exists while npm test
 // runs, so they never touch MongoDB Atlas. .mocharc.json loads this file.

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import readData from '../data/readData.js'
 import validateReport from '../validation/validateReport.js'
 import multer from 'multer'
+import requireAuth from '../middleware/requireAuth.js'
 
 const router = express.Router()
 const photoDirectory = 'data/report-photos'
@@ -33,7 +34,7 @@ function handlePhotoUpload(request, response, next) {
   })
 }
 
-router.post('/', handlePhotoUpload, function (request, response) {
+router.post('/', requireAuth, handlePhotoUpload, function (request, response) {
   const locations = readData('locations.json')
   const errors = validateReport(request.body, locations)
   const photo = request.file
