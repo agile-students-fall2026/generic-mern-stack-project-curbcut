@@ -3,6 +3,7 @@ import fs from 'fs'
 import { randomUUID } from 'node:crypto'
 import readData from '../data/readData.js'
 import validateUpdate from '../validation/validateUpdate.js'
+import requireAuth from '../middleware/requireAuth.js'
 
 const router = express.Router()
 
@@ -62,6 +63,6 @@ function addUpdate(request, response) {
 }
 
 router.get('/:reportId', sendReport)
-router.post('/:reportId/updates', addUpdate)
+router.post('/:reportId/updates', requireAuth, addUpdate)
 
 export default router

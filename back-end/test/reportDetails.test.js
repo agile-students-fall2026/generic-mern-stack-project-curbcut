@@ -5,6 +5,7 @@ import path from 'path'
 import app from '../app.js'
 import readData from '../data/readData.js'
 import validateUpdate from '../validation/validateUpdate.js'
+import authenticatedPost from './helpers/authenticatedPost.js'
 
 describe('Report details and updates', function () {
   let originalDirectory
@@ -47,14 +48,30 @@ describe('Report details and updates', function () {
   it('returns JSON 404 errors for unknown reports without changing data', async function () {
     const before = fs.readFileSync('data/reports.json', 'utf-8')
     const detail = await request(app).get('/api/reports/missing')
-    const update = await request(app)
-      .post('/api/reports/missing/updates')
-      .send({})
+    const update = await authenticatedPost(
+      app,
+      '/api/reports/missing/updates',
+    ).send({})
 
     expect(detail.status).to.equal(404)
     expect(detail.body).to.deep.equal({ error: 'Report not found.' })
     expect(update.status).to.equal(404)
     expect(update.body).to.deep.equal(detail.body)
+    expect(fs.readFileSync('data/reports.json', 'utf-8')).to.equal(before)
+  })
+
+  it('rejects report updates without a valid bearer token', async function () {
+    const before = fs.readFileSync('data/reports.json', 'utf-8')
+    const missing = await request(app)
+      .post('/api/reports/' + originalReport.id + '/updates')
+      .send({ choice: 'Still there', note: 'Checked today.' })
+    const invalid = await request(app)
+      .post('/api/reports/' + originalReport.id + '/updates')
+      .set('Authorization', 'Bearer invalid-token')
+      .send({ choice: 'Still there', note: 'Checked today.' })
+
+    expect(missing.status).to.equal(401)
+    expect(invalid.status).to.equal(401)
     expect(fs.readFileSync('data/reports.json', 'utf-8')).to.equal(before)
   })
 
@@ -79,9 +96,10 @@ describe('Report details and updates', function () {
         }
         fs.writeFileSync('data/reports.json', JSON.stringify([saved]))
 
-        const response = await request(app)
-          .post('/api/reports/' + originalReport.id + '/updates')
-          .send({ choice, note: '  Checked the entrance today.  ' })
+        const response = await authenticatedPost(
+          app,
+          '/api/reports/' + originalReport.id + '/updates',
+        ).send({ choice, note: '  Checked the entrance today.  ' })
 
         expect(response.status).to.equal(201)
         const report = response.body
@@ -127,9 +145,10 @@ describe('Report details and updates', function () {
       'data/reports.json',
       JSON.stringify([originalReport, other]),
     )
-    const response = await request(app)
-      .post('/api/reports/' + originalReport.id + '/updates')
-      .send({ choice: 'Still there', note: 'The ramp is still blocked.' })
+    const response = await authenticatedPost(
+      app,
+      '/api/reports/' + originalReport.id + '/updates',
+    ).send({ choice: 'Still there', note: 'The ramp is still blocked.' })
 
     expect(response.status).to.equal(201)
     expect(response.body.updates[0].photo).to.equal(null)
@@ -158,9 +177,10 @@ describe('Report details and updates', function () {
     ]
     const before = fs.readFileSync('data/reports.json', 'utf-8')
     for (const values of invalidUpdates) {
-      const response = await request(app)
-        .post('/api/reports/' + originalReport.id + '/updates')
-        .send(values)
+      const response = await authenticatedPost(
+        app,
+        '/api/reports/' + originalReport.id + '/updates',
+      ).send(values)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors).to.be.an('object').and.not.be.empty

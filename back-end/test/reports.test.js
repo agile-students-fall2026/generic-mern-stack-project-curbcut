@@ -7,13 +7,15 @@ import app from '../app.js'
 import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
+import authenticatedPost from './helpers/authenticatedPost.js'
 import Report from '../models/Report.js'
 
 describe('report routes', function () {
   const originalDirectory = process.cwd()
   let testDirectory
 
-  beforeEach(function () {
+  beforeEach(async function () {
+    await Report.deleteMany({})
     testDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'curbcut-reports-'))
     fs.cpSync(
       path.join(originalDirectory, 'data'),
@@ -36,6 +38,7 @@ describe('report routes', function () {
       const fixtures = JSON.parse(fs.readFileSync('data/reports.json', 'utf8'))
       await Report.create(fixtures)
       const response = await request(app).get('/api/reports')
+
       expect(response.status).to.equal(200)
       expect(response.body).to.be.an('array')
 
@@ -63,7 +66,6 @@ describe('report routes', function () {
         updateCount: 0,
       })
     })
-
     it('returns an empty list when no reports exist', async function () {
       const response = await request(app).get('/api/reports')
 
@@ -73,6 +75,19 @@ describe('report routes', function () {
   })
 
   describe('POST /api/reports', function () {
+    it('rejects missing and invalid bearer tokens', async function () {
+      const missing = await request(app).post('/api/reports').send({})
+      const invalid = await request(app)
+        .post('/api/reports')
+        .set('Authorization', 'Bearer invalid-token')
+        .send({})
+
+      expect(missing.status).to.equal(401)
+      expect(invalid.status).to.equal(401)
+      expect(missing.body.error).to.equal('Authentication required.')
+      expect(invalid.body.error).to.equal('Authentication required.')
+    })
+
     it('rejects a report with a numeric description and leaves stored reports unchanged', async function () {
       const reportCountBefore = await Report.countDocuments()
 
@@ -85,8 +100,7 @@ describe('report routes', function () {
         description: 123,
       }
 
-      const response = await request(app).post('/api/reports').send(report)
-      const after = fs.readFileSync('data/reports.json', 'utf-8')
+      const response = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.description).to.equal(
@@ -104,7 +118,7 @@ describe('report routes', function () {
           'The main entrance ramp is blocked by several large boxes.',
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      const response = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.observedAt).to.equal(
@@ -113,8 +127,6 @@ describe('report routes', function () {
     })
 
     it('creates a valid report and returns it in GET /api/reports', async function () {
-      const originalText = fs.readFileSync('data/reports.json', 'utf-8')
-
       const report = {
         buildingId: 'kimmel-center',
         entranceId: 'kimmel-main',
@@ -125,26 +137,22 @@ describe('report routes', function () {
           'Several heavy delivery boxes are blocking wheelchair access to the main entrance.',
       }
 
-      try {
-        const created = await request(app).post('/api/reports').send(report)
+      const created = await authenticatedPost(app, '/api/reports').send(report)
 
-        expect(created.status).to.equal(201)
-        expect(created.body.id).to.be.a('string').and.not.be.empty
+      expect(created.status).to.equal(201)
+      expect(created.body.id).to.be.a('string').and.not.be.empty
 
-        const list = await request(app).get('/api/reports')
+      const list = await request(app).get('/api/reports')
 
-        expect(list.status).to.equal(200)
-        expect(list.body).to.be.an('array')
+      expect(list.status).to.equal(200)
+      expect(list.body).to.be.an('array')
 
-        const savedReport = list.body.find(function (item) {
-          return item.id === created.body.id
-        })
+      const savedReport = list.body.find(function (item) {
+        return item.id === created.body.id
+      })
 
-        expect(savedReport).to.be.an('object')
-        expect(savedReport.description).to.equal(report.description.trim())
-      } finally {
-        fs.writeFileSync('data/reports.json', originalText)
-      }
+      expect(savedReport).to.be.an('object')
+      expect(savedReport.description).to.equal(report.description.trim())
     })
 
     it('rejects a valid floor with an invalid entrance and leaves stored reports unchanged', async function () {
@@ -160,7 +168,7 @@ describe('report routes', function () {
           'The elevator on the first floor is out of service and blocking wheelchair access.',
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      const response = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.location).to.equal(
@@ -171,8 +179,7 @@ describe('report routes', function () {
   })
 
   it('rejects a text file uploaded as a PNG', async function () {
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -193,12 +200,14 @@ describe('report routes', function () {
   })
 
   it('rejects a photo larger than 5 MB', async function () {
-    const response = await request(app)
-      .post('/api/reports')
-      .attach('photo', Buffer.alloc(5_000_001), {
+    const response = await authenticatedPost(app, '/api/reports').attach(
+      'photo',
+      Buffer.alloc(5_000_001),
+      {
         filename: 'large.png',
         contentType: 'image/png',
-      })
+      },
+    )
 
     expect(response.status).to.equal(400)
     expect(response.body.errors.photo).to.equal(
@@ -211,8 +220,7 @@ describe('report routes', function () {
       'base64',
     )
 
-    const created = await request(app)
-      .post('/api/reports')
+    const created = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -232,8 +240,6 @@ describe('report routes', function () {
   })
 
   it('creates and saves a report with a one-word description', async function () {
-    const originalText = fs.readFileSync('data/reports.json', 'utf-8')
-
     const report = {
       buildingId: 'kimmel-center',
       entranceId: 'kimmel-main',
@@ -243,26 +249,22 @@ describe('report routes', function () {
       description: 'Blocked',
     }
 
-    try {
-      const created = await request(app).post('/api/reports').send(report)
+    const created = await authenticatedPost(app, '/api/reports').send(report)
 
-      expect(created.status).to.equal(201)
-      expect(created.body.id).to.be.a('string').and.not.be.empty
+    expect(created.status).to.equal(201)
+    expect(created.body.id).to.be.a('string').and.not.be.empty
 
-      const list = await request(app).get('/api/reports')
+    const list = await request(app).get('/api/reports')
 
-      expect(list.status).to.equal(200)
-      expect(list.body).to.be.an('array')
+    expect(list.status).to.equal(200)
+    expect(list.body).to.be.an('array')
 
-      const savedReport = list.body.find(function (item) {
-        return item.id === created.body.id
-      })
+    const savedReport = list.body.find(function (item) {
+      return item.id === created.body.id
+    })
 
-      expect(savedReport).to.be.an('object')
-      expect(savedReport.description).to.equal('Blocked')
-    } finally {
-      fs.writeFileSync('data/reports.json', originalText)
-    }
+    expect(savedReport).to.be.an('object')
+    expect(savedReport.description).to.equal('Blocked')
   })
 
   it('leaves no report or photo when the report is invalid', async function () {
@@ -277,8 +279,7 @@ describe('report routes', function () {
       'base64',
     )
 
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
