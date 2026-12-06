@@ -9,6 +9,7 @@ import buildingsRouter from './routes/buildings.js'
 import reportDetailsRouter from './routes/reportDetails.js'
 import browseRouter from './routes/browse.js'
 import aboutRouter from './routes/about.js'
+import authRouter from './routes/auth.js'
 
 // The CurbCut back end. server.js starts it, and the tests use it directly.
 const app = express()
@@ -39,6 +40,7 @@ app.use('/api/reports', reportDetailsRouter)
 // Huzaifa
 app.use('/api/browse', browseRouter)
 app.use('/api/about', aboutRouter)
+app.use('/api/auth', authRouter)
 
 // Any other /api address does not exist
 app.use('/api', function (request, response) {
