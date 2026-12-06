@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useContext, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AuthContext } from '../auth/AuthContext'
 import ReportForm from './ReportForm'
 
 function ReportLocationLoader({ buildingId, entranceId }) {
@@ -136,7 +137,20 @@ function ReportLocationLoader({ buildingId, entranceId }) {
 }
 
 function ReportRoute() {
+  const { token } = useContext(AuthContext)
   const [searchParams] = useSearchParams()
+
+  if (!token) {
+    return (
+      <main className="account">
+        <h1 className="account__title">Log in to submit a report</h1>
+        <Link to="/login" className="account__button">
+          Log in
+        </Link>
+      </main>
+    )
+  }
+
   const buildingId = searchParams.get('buildingId') || ''
   const entranceId = searchParams.get('entranceId') || ''
 

@@ -17,6 +17,7 @@ import EntranceDetailsPage from './pages/EntranceDetailsPage'
 import ReportDetailsPage from './pages/ReportDetailsPage'
 import AccountPage from './pages/AccountPage'
 import SignupPage from './pages/SignupPage'
+import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function App() {
@@ -50,6 +51,7 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/login" element={<LoginPage />} />
 
           {/* Any other address shows the Page not found screen */}
           <Route path="*" element={<NotFoundPage />} />
