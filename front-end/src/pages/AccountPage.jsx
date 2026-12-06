@@ -11,7 +11,9 @@ function AccountPage() {
       <Link to="/login" className="account__button">
         Log in
       </Link>
-
+      <Link to="/signup" className="account__button">
+        Sign up
+      </Link>
       <nav className="account__links" aria-label="More">
         <Link to="/buildings" className="account__link">
           Supported buildings
