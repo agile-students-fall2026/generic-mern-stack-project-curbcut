@@ -4,18 +4,15 @@ import { randomUUID } from 'node:crypto'
 import readData from '../data/readData.js'
 import validateReport from '../validation/validateReport.js'
 import multer from 'multer'
-import Report from '../models/Report.js'
+import requireAuth from '../middleware/requireAuth.js'
 
 const router = express.Router()
 const photoDirectory = 'data/report-photos'
 router.use('/photos', express.static(photoDirectory))
 
-router.get('/', async function (request, response) {
-  const reports = await Report.find({}, '-_id -__v')
-    .sort({ createdAt: -1, id: 1 })
-    .lean()
-
-  return response.json(reports)
+router.get('/', function (request, response) {
+  const reports = readData('reports.json')
+  response.json(reports)
 })
 
 const uploadPhoto = multer({
@@ -37,7 +34,7 @@ function handlePhotoUpload(request, response, next) {
   })
 }
 
-router.post('/', handlePhotoUpload, async function (request, response) {
+router.post('/', requireAuth, handlePhotoUpload, function (request, response) {
   const locations = readData('locations.json')
   const errors = validateReport(request.body, locations)
   const photo = request.file
@@ -84,8 +81,11 @@ router.post('/', handlePhotoUpload, async function (request, response) {
     status: 'Active',
   }
 
+  const reports = readData('reports.json')
+  reports.push(report)
+
+  const temporaryPath = `data/reports-${report.id}.tmp`
   const photoPath = photoName ? `${photoDirectory}/${photoName}` : null
-  let savedReport
 
   try {
     if (photoPath) {
@@ -93,14 +93,14 @@ router.post('/', handlePhotoUpload, async function (request, response) {
       fs.writeFileSync(photoPath, photo.buffer)
     }
 
-    savedReport = await Report.create(report)
+    fs.writeFileSync(temporaryPath, JSON.stringify(reports, null, 2) + '\n')
+    fs.renameSync(temporaryPath, 'data/reports.json')
   } catch (error) {
     if (photoPath) fs.rmSync(photoPath, { force: true })
     throw error
+  } finally {
+    fs.rmSync(temporaryPath, { force: true })
   }
-
-  const result = savedReport.toObject({ versionKey: false })
-  delete result._id
-  return response.status(201).json(result)
+  return response.status(201).json(report)
 })
 export default router

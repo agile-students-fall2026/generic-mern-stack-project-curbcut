@@ -7,7 +7,7 @@ import app from '../app.js'
 import fs from 'fs'
 import os from 'node:os'
 import path from 'node:path'
-import Report from '../models/Report.js'
+import authenticatedPost from './helpers/authenticatedPost.js'
 
 describe('report routes', function () {
   const originalDirectory = process.cwd()
@@ -25,17 +25,15 @@ describe('report routes', function () {
     process.chdir(testDirectory)
   })
 
-  afterEach(async function () {
+  afterEach(function () {
     process.chdir(originalDirectory)
     fs.rmSync(testDirectory, { recursive: true, force: true })
-    await Report.deleteMany({})
   })
 
   describe('GET /api/reports', function () {
     it('returns the seeded report with its original fields', async function () {
-      const fixtures = JSON.parse(fs.readFileSync('data/reports.json', 'utf8'))
-      await Report.create(fixtures)
       const response = await request(app).get('/api/reports')
+
       expect(response.status).to.equal(200)
       expect(response.body).to.be.an('array')
 
@@ -59,22 +57,40 @@ describe('report routes', function () {
           alt: 'Placeholder image for the blocked ramp report',
         },
         status: 'Active',
-        updates: [],
-        updateCount: 0,
       })
     })
-
     it('returns an empty list when no reports exist', async function () {
-      const response = await request(app).get('/api/reports')
+      const originalText = fs.readFileSync('data/reports.json', 'utf-8')
 
-      expect(response.status).to.equal(200)
-      expect(response.body).to.deep.equal([])
+      try {
+        fs.writeFileSync('data/reports.json', '[]')
+
+        const response = await request(app).get('/api/reports')
+
+        expect(response.status).to.equal(200)
+        expect(response.body).to.deep.equal([])
+      } finally {
+        fs.writeFileSync('data/reports.json', originalText)
+      }
     })
   })
 
   describe('POST /api/reports', function () {
+    it('rejects missing and invalid bearer tokens', async function () {
+      const missing = await request(app).post('/api/reports').send({})
+      const invalid = await request(app)
+        .post('/api/reports')
+        .set('Authorization', 'Bearer invalid-token')
+        .send({})
+
+      expect(missing.status).to.equal(401)
+      expect(invalid.status).to.equal(401)
+      expect(missing.body.error).to.equal('Authentication required.')
+      expect(invalid.body.error).to.equal('Authentication required.')
+    })
+
     it('rejects a report with a numeric description and leaves stored reports unchanged', async function () {
-      const reportCountBefore = await Report.countDocuments()
+      const before = fs.readFileSync('data/reports.json', 'utf-8')
 
       const report = {
         buildingId: 'kimmel-center',
@@ -85,14 +101,14 @@ describe('report routes', function () {
         description: 123,
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      const response = await authenticatedPost(app, '/api/reports').send(report)
       const after = fs.readFileSync('data/reports.json', 'utf-8')
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.description).to.equal(
         'Enter a proper description to clarify the situation to the users.',
       )
-      expect(await Report.countDocuments()).to.equal(reportCountBefore)
+      expect(after).to.equal(before)
     })
     it('rejects a report with a missing observation time', async function () {
       const report = {
@@ -104,7 +120,7 @@ describe('report routes', function () {
           'The main entrance ramp is blocked by several large boxes.',
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      const response = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors.observedAt).to.equal(
@@ -126,7 +142,9 @@ describe('report routes', function () {
       }
 
       try {
-        const created = await request(app).post('/api/reports').send(report)
+        const created = await authenticatedPost(app, '/api/reports').send(
+          report,
+        )
 
         expect(created.status).to.equal(201)
         expect(created.body.id).to.be.a('string').and.not.be.empty
@@ -148,7 +166,7 @@ describe('report routes', function () {
     })
 
     it('rejects a valid floor with an invalid entrance and leaves stored reports unchanged', async function () {
-      const reportCountBefore = await Report.countDocuments()
+      const before = fs.readFileSync('data/reports.json', 'utf-8')
 
       const report = {
         buildingId: 'kimmel-center',
@@ -160,19 +178,25 @@ describe('report routes', function () {
           'The elevator on the first floor is out of service and blocking wheelchair access.',
       }
 
-      const response = await request(app).post('/api/reports').send(report)
+      try {
+        const response = await authenticatedPost(app, '/api/reports').send(
+          report,
+        )
+        const after = fs.readFileSync('data/reports.json', 'utf-8')
 
-      expect(response.status).to.equal(400)
-      expect(response.body.errors.location).to.equal(
-        'Choose a valid entrance or floor for the selected building.',
-      )
-      expect(await Report.countDocuments()).to.equal(reportCountBefore)
+        expect(response.status).to.equal(400)
+        expect(response.body.errors.location).to.equal(
+          'Choose a valid entrance or floor for the selected building.',
+        )
+        expect(after).to.equal(before)
+      } finally {
+        fs.writeFileSync('data/reports.json', before)
+      }
     })
   })
 
   it('rejects a text file uploaded as a PNG', async function () {
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -193,12 +217,14 @@ describe('report routes', function () {
   })
 
   it('rejects a photo larger than 5 MB', async function () {
-    const response = await request(app)
-      .post('/api/reports')
-      .attach('photo', Buffer.alloc(5_000_001), {
+    const response = await authenticatedPost(app, '/api/reports').attach(
+      'photo',
+      Buffer.alloc(5_000_001),
+      {
         filename: 'large.png',
         contentType: 'image/png',
-      })
+      },
+    )
 
     expect(response.status).to.equal(400)
     expect(response.body.errors.photo).to.equal(
@@ -211,8 +237,7 @@ describe('report routes', function () {
       'base64',
     )
 
-    const created = await request(app)
-      .post('/api/reports')
+    const created = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -244,7 +269,7 @@ describe('report routes', function () {
     }
 
     try {
-      const created = await request(app).post('/api/reports').send(report)
+      const created = await authenticatedPost(app, '/api/reports').send(report)
 
       expect(created.status).to.equal(201)
       expect(created.body.id).to.be.a('string').and.not.be.empty
@@ -270,15 +295,14 @@ describe('report routes', function () {
     const listPhotos = () =>
       fs.existsSync(photoDir) ? fs.readdirSync(photoDir).sort() : []
 
-    const reportCountBefore = await Report.countDocuments()
+    const reportsBefore = fs.readFileSync('data/reports.json', 'utf8')
     const photosBefore = listPhotos()
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXZkAAAAASUVORK5CYII=',
       'base64',
     )
 
-    const response = await request(app)
-      .post('/api/reports')
+    const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
       .field('entranceId', 'kimmel-main')
       .field('category', 'Blocked ramp')
@@ -289,7 +313,7 @@ describe('report routes', function () {
     expect(response.status).to.equal(400)
     expect(response.body.errors).to.have.property('description')
     expect(response.body.errors).to.not.have.property('photo')
-    expect(await Report.countDocuments()).to.equal(reportCountBefore)
+    expect(fs.readFileSync('data/reports.json', 'utf8')).to.equal(reportsBefore)
     expect(listPhotos()).to.deep.equal(photosBefore)
   })
 })
