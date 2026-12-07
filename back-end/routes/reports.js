@@ -1,11 +1,11 @@
 import express from 'express'
 import fs from 'fs'
 import { randomUUID } from 'node:crypto'
-import readData from '../data/readData.js'
 import validateReport from '../validation/validateReport.js'
 import multer from 'multer'
 import requireAuth from '../middleware/requireAuth.js'
 import Report from '../models/Report.js'
+import Location from '../models/Location.js'
 
 const router = express.Router()
 const photoDirectory = 'data/report-photos'
@@ -43,7 +43,8 @@ router.post(
   requireAuth,
   handlePhotoUpload,
   async function (request, response) {
-    const locations = readData('locations.json')
+    // The entrances and floors the report can be about
+    const locations = await Location.find()
     const errors = validateReport(request.body, locations)
     const photo = request.file
 
