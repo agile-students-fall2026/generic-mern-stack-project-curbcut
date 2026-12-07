@@ -9,8 +9,14 @@ function AuthProvider({ children }) {
     setToken(newToken)
   }
 
+  // Forget the saved login, so this browser is logged out
+  function logout() {
+    localStorage.removeItem('token')
+    setToken(null)
+  }
+
   return (
-    <AuthContext.Provider value={{ token, login }}>
+    <AuthContext.Provider value={{ token, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
