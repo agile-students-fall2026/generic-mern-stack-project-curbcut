@@ -4,6 +4,7 @@ import app from '../app.js'
 import { randomUUID } from 'node:crypto'
 import User from '../models/User.js'
 import Report from '../models/Report.js'
+import Location from '../models/Location.js'
 import readData from '../data/readData.js'
 import validateUpdate from '../validation/validateUpdate.js'
 
@@ -38,6 +39,15 @@ describe('Report details and updates', function () {
       .post('/api/reports/' + id + '/updates')
       .set('Authorization', 'Bearer ' + token)
   }
+
+  // New reports are checked against the entrances and floors in the database
+  before(async function () {
+    await Location.insertMany(readData('locations.json'))
+  })
+
+  after(async function () {
+    await Location.deleteMany({})
+  })
 
   beforeEach(async function () {
     await Report.create(originalReport)

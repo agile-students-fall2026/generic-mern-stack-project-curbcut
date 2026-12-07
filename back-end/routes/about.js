@@ -1,26 +1,28 @@
 import express from 'express'
-import readData from '../data/readData.js'
+import Building from '../models/Building.js'
+import Location from '../models/Location.js'
 
 // Huzaifa's route: GET /api/about
 // app.js mounts this router at /api/about.
 const router = express.Router()
 
-function sendCoverage(request, response) {
-  const buildingData = readData('buildings.json')
-  const locations = readData('locations.json')
-
+async function sendCoverage(request, response) {
   // The About page should list only buildings currently marked available.
-  const buildings = buildingData.buildings.filter(
-    (building) => building.availability === 'available',
+  const buildings = await Building.find(
+    { availability: 'available' },
+    '-_id -__v',
   )
 
   // Count documented floors only for those available buildings.
-  const availableBuildingIds = new Set(buildings.map((building) => building.id))
-  const floorCount = locations.filter(
-    (location) =>
-      location.locationType === 'floor' &&
-      availableBuildingIds.has(location.buildingId),
-  ).length
+  let floorCount = 0
+
+  for (const building of buildings) {
+    const floors = await Location.countDocuments({
+      buildingId: building.id,
+      locationType: 'floor',
+    })
+    floorCount = floorCount + floors
+  }
 
   response.json({ buildings, floorCount })
 }

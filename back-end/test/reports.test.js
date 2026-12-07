@@ -8,6 +8,8 @@ import fs from 'fs'
 import path from 'node:path'
 import authenticatedPost from './helpers/authenticatedPost.js'
 import Report from '../models/Report.js'
+import Location from '../models/Location.js'
+import readData from '../data/readData.js'
 
 describe('report routes', function () {
   function validSubmission() {
@@ -20,6 +22,16 @@ describe('report routes', function () {
       observedAt: '2026-11-01T15:00:00.000Z',
     }
   }
+
+  // New reports are checked against the entrances and floors in the
+  // database, so save them in the test database first
+  before(async function () {
+    await Location.insertMany(readData('locations.json'))
+  })
+
+  after(async function () {
+    await Location.deleteMany({})
+  })
 
   beforeEach(async function () {
     await Report.deleteMany({})
