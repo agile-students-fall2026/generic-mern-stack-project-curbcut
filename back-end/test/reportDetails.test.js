@@ -49,7 +49,7 @@ describe('Report details and updates', function () {
   })
 
   it('saves an update on a newly submitted report and returns it after reload', async function () {
-    const created = await request(app).post('/api/reports').send({
+    const created = await request(app).post('/api/reports').set('Authorization', 'Bearer ' + token).send({
       buildingId: 'kimmel-center', entranceId: 'kimmel-main', floorId: null,
       category: 'Blocked ramp', description: 'Boxes on the ramp.', observedAt: originalReport.observedAt,
     }).expect(201)

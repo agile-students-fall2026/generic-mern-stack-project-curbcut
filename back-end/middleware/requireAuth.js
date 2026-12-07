@@ -1,20 +1,17 @@
 import { verifyAuthToken } from '../utils/authToken.js'
 
 export default function requireAuth(request, response, next) {
-  if (!process.env.JWT_SECRET) {
-    return response.status(500).json({ error: 'Login is not configured.' })
+  const authorization = request.get('authorization')
+  const match = authorization?.match(/^Bearer\s+(\S+)$/i)
+
+  if (!match) {
+    return response.status(401).json({ error: 'Authentication required.' })
   }
 
-  const authorization = request.get('Authorization') || ''
-  const match = /^Bearer ([^\s]+)$/i.exec(authorization)
-  if (match) {
-    try {
-      request.user = verifyAuthToken(match[1])
-    } catch {
-      return response.status(401).json({ error: 'Log in to post an update.' })
-    }
+  try {
+    request.user = verifyAuthToken(match[1])
     return next()
+  } catch {
+    return response.status(401).json({ error: 'Authentication required.' })
   }
-
-  return response.status(401).json({ error: 'Log in to post an update.' })
 }

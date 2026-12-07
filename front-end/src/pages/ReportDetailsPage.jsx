@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AuthContext } from '../auth/AuthContext'
 import { Link, useParams } from 'react-router-dom'
 import AddUpdateForm from '../reports/AddUpdateForm'
 import './ReportDetailsPage.css'
 import useReports from '../reports/useReports'
 
 function ReportDetails({ report, locationName, locationHref, onUpdate }) {
+  const { token } = useContext(AuthContext)
   const [updateChoice, setUpdateChoice] = useState(null)
   const triggerRef = useRef(null)
   const [updatePosted, setUpdatePosted] = useState(false)
@@ -112,7 +114,22 @@ function ReportDetails({ report, locationName, locationHref, onUpdate }) {
           It's cleared
         </button>
       </div>
-      {updateChoice !== null && (
+
+      {updateChoice !== null && !token && (
+        <div>
+          <p role="status">Log in to post an update.</p>
+          <div className="report-details__actions">
+            <Link className="reporting__button" to="/login">
+              Log in
+            </Link>
+            <button type="button" onClick={cancelUpdate}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {updateChoice !== null && token && (
         <AddUpdateForm
           key={updateChoice}
           report={report}
