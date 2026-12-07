@@ -41,7 +41,7 @@ We do not plan to add automatic route planning although it could be a possible f
 
 ## Project Status
 
-CurbCut is currently in Sprint 3: database integration. The Express back end is moving its data from mock JSON files into a MongoDB Atlas database.
+CurbCut is currently in Sprint 3: database integration. All of the app's data (buildings, entrances and floors, reports and their updates, user accounts and recent searches) is stored in a MongoDB Atlas database. Users sign up and log in with an email and password, and the back end keeps them logged in with a JSON Web Token (JWT).
 
 ## Front-end Setup
 
@@ -64,6 +64,7 @@ npm run format:check
 npm run lint
 npm run build
 ```
+
 Run `npm run format` from `front-end/` to apply formatting before running these checks.
 The build output is generated in front-end/dist/ and is excluded from version control.
 
@@ -71,7 +72,10 @@ While developing, the front end sends every request that starts with `/api` to t
 
 ## Back-end Setup
 
-First, copy `back-end/.env.example` to `back-end/.env` and put the real `MONGODB_URI` in it. The real one is shared in the team's Discord channel. Never commit a `.env` file.
+First, copy `back-end/.env.example` to `back-end/.env` and fill in these two values. The real ones are shared in the team's Discord channel. Never commit a `.env` file.
+
+- `MONGODB_URI`: the address of our MongoDB Atlas database.
+- `JWT_SECRET`: the secret the back end uses to sign login tokens. Everyone on the team uses the same one.
 
 Then, from the repository root, in a second terminal:
 
@@ -83,7 +87,20 @@ npm run dev
 
 The terminal prints `Connected to MongoDB`. The back end runs at http://localhost:3000. Open http://localhost:3000/api to check that it is running. Press Ctrl+C to stop it.
 
-If it prints `Could not connect to MongoDB` or `MONGODB_URI is missing`, check the `MONGODB_URI` line in `back-end/.env`.
+If it prints `Could not connect to MongoDB` or `MONGODB_URI is missing`, check the `MONGODB_URI` line in `back-end/.env`. If it prints `JWT_SECRET is missing`, check the `JWT_SECRET` line.
+
+On Windows, if starting the back end fails with `EACCES` on port 3000, Windows has reserved that port. Run `net stop winnat` and then `net start winnat` in a terminal opened as administrator, and start the back end again.
+
+### Filling a new database
+
+Our Atlas database already has the buildings, entrances, floors and the first report. To fill a new, empty database with them, run these once from `back-end/`:
+
+```bash
+node seedBuildings.js
+node seedReports.js
+```
+
+Both scripts skip anything that is already in the database, so running them again does not create duplicates.
 
 To run the back-end tests and see the code coverage, run this from `back-end/`:
 
@@ -93,7 +110,7 @@ npm test
 
 The tests use their own temporary database, so they do not need a `.env` file and never change the data in MongoDB Atlas. The first run downloads MongoDB for the tests, which can take a minute.
 
-Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The mock data is in `back-end/data/`.
+Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The JSON files in `back-end/data/` are only used by the seed scripts and the tests. The app itself reads everything from MongoDB.
 
 ## UX Design
 
@@ -143,4 +160,3 @@ All team members are developers. The Product Owner and Scrum Master roles rotate
 ## License
 
 See [License](./LICENSE.md) for the project's license terms.
-
