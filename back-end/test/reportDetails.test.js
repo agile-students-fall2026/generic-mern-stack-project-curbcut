@@ -12,12 +12,18 @@ describe('Report details and updates', function () {
 
   let token
   const previousSecret = process.env.JWT_SECRET
-  const account = { email: 'report-updates@example.com', password: randomUUID() }
+  const account = {
+    email: 'report-updates@example.com',
+    password: randomUUID(),
+  }
 
   before(async function () {
     process.env.JWT_SECRET = randomUUID()
     await request(app).post('/api/auth/register').send(account).expect(201)
-    const login = await request(app).post('/api/auth/login').send(account).expect(200)
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send(account)
+      .expect(200)
     token = login.body.token
   })
 
@@ -28,7 +34,8 @@ describe('Report details and updates', function () {
   })
 
   function postUpdate(id) {
-    return request(app).post('/api/reports/' + id + '/updates')
+    return request(app)
+      .post('/api/reports/' + id + '/updates')
       .set('Authorization', 'Bearer ' + token)
   }
 
@@ -37,29 +44,47 @@ describe('Report details and updates', function () {
   })
 
   afterEach(async function () {
-    await Report.deleteMany({ id: { $in: [originalReport.id, 'other-report'] } })
+    await Report.deleteMany({
+      id: { $in: [originalReport.id, 'other-report'] },
+    })
   })
 
   it('rejects a signed-out update without changing the report', async function () {
     const before = await Report.findOne({ id: originalReport.id }).lean()
-    const response = await request(app).post('/api/reports/' + originalReport.id + '/updates')
+    const response = await request(app)
+      .post('/api/reports/' + originalReport.id + '/updates')
       .send({ choice: 'Still there', note: 'Checked today.' })
     expect(response.status).to.equal(401)
-    expect(await Report.findOne({ id: originalReport.id }).lean()).to.deep.equal(before)
+    expect(
+      await Report.findOne({ id: originalReport.id }).lean(),
+    ).to.deep.equal(before)
   })
 
   it('saves an update on a newly submitted report and returns it after reload', async function () {
-    const created = await request(app).post('/api/reports').set('Authorization', 'Bearer ' + token).send({
-      buildingId: 'kimmel-center', entranceId: 'kimmel-main', floorId: null,
-      category: 'Blocked ramp', description: 'Boxes on the ramp.', observedAt: originalReport.observedAt,
-    }).expect(201)
+    const created = await request(app)
+      .post('/api/reports')
+      .set('Authorization', 'Bearer ' + token)
+      .send({
+        buildingId: 'kimmel-center',
+        entranceId: 'kimmel-main',
+        floorId: null,
+        category: 'Blocked ramp',
+        description: 'Boxes on the ramp.',
+        observedAt: originalReport.observedAt,
+      })
+      .expect(201)
     const id = created.body.id
     try {
       const update = { choice: 'Still there', note: 'Checked again.' }
-      await request(app).post('/api/reports/' + id + '/updates')
-        .set('Authorization', 'Bearer invalid').send(update).expect(401)
+      await request(app)
+        .post('/api/reports/' + id + '/updates')
+        .set('Authorization', 'Bearer invalid')
+        .send(update)
+        .expect(401)
       const posted = await postUpdate(id).send(update).expect(201)
-      const detail = await request(app).get('/api/reports/' + id).expect(200)
+      const detail = await request(app)
+        .get('/api/reports/' + id)
+        .expect(200)
       expect(detail.body).to.deep.equal(posted.body)
       expect(detail.body.updateCount).to.equal(1)
     } finally {
@@ -80,37 +105,51 @@ describe('Report details and updates', function () {
 
   it('returns stored updates in order and counts the actual entries', async function () {
     const first = {
-      id: 'update-1', reportId: originalReport.id, choice: 'Still there',
-      note: 'Boxes are still here.', createdAt: '2026-11-02T10:00:00.000Z', photo: null,
+      id: 'update-1',
+      reportId: originalReport.id,
+      choice: 'Still there',
+      note: 'Boxes are still here.',
+      createdAt: '2026-11-02T10:00:00.000Z',
+      photo: null,
     }
     const second = {
-      ...first, id: 'update-2', choice: 'It has changed',
-      note: 'One box remains.', createdAt: '2026-11-03T10:00:00.000Z',
+      ...first,
+      id: 'update-2',
+      choice: 'It has changed',
+      note: 'One box remains.',
+      createdAt: '2026-11-03T10:00:00.000Z',
     }
     const updates = [first, second]
-    await Report.updateOne({ id: originalReport.id }, {
-      $set: { updates, updateCount: 99, updatedAt: second.createdAt },
-    })
+    await Report.updateOne(
+      { id: originalReport.id },
+      {
+        $set: { updates, updateCount: 99, updatedAt: second.createdAt },
+      },
+    )
 
     const response = await request(app).get('/api/reports/' + originalReport.id)
 
     expect(response.status).to.equal(200)
     expect(response.body).to.deep.equal({
-      ...originalReport, updatedAt: second.createdAt, updates, updateCount: 2,
+      ...originalReport,
+      updatedAt: second.createdAt,
+      updates,
+      updateCount: 2,
     })
   })
 
   it('returns JSON 404 errors for unknown reports without changing data', async function () {
     const before = await Report.findOne({ id: originalReport.id }).lean()
     const detail = await request(app).get('/api/reports/missing')
-    const update = await postUpdate('missing')
-      .send({})
+    const update = await postUpdate('missing').send({})
 
     expect(detail.status).to.equal(404)
     expect(detail.body).to.deep.equal({ error: 'Report not found.' })
     expect(update.status).to.equal(404)
     expect(update.body).to.deep.equal(detail.body)
-    expect(await Report.findOne({ id: originalReport.id }).lean()).to.deep.equal(before)
+    expect(
+      await Report.findOne({ id: originalReport.id }).lean(),
+    ).to.deep.equal(before)
   })
 
   for (const choice of ['Still there', 'It has changed']) {
@@ -132,10 +171,15 @@ describe('Report details and updates', function () {
           status: 'Resolved',
           updates: [previousUpdate],
         }
-        await Report.updateOne({ id: saved.id }, { $set: { ...saved, updateCount: 1 } })
+        await Report.updateOne(
+          { id: saved.id },
+          { $set: { ...saved, updateCount: 1 } },
+        )
 
-        const response = await postUpdate(originalReport.id)
-          .send({ choice, note: '  Checked the entrance today.  ' })
+        const response = await postUpdate(originalReport.id).send({
+          choice,
+          note: '  Checked the entrance today.  ',
+        })
 
         expect(response.status).to.equal(201)
         const report = response.body
@@ -169,7 +213,6 @@ describe('Report details and updates', function () {
         )
         expect(detail.status).to.equal(200)
         expect(detail.body).to.deep.equal(report)
-
       },
     )
   }
@@ -178,8 +221,10 @@ describe('Report details and updates', function () {
     const other = { ...originalReport, id: 'other-report' }
     await Report.create(other)
     const before = await Report.findOne({ id: other.id }).lean()
-    const response = await postUpdate(originalReport.id)
-      .send({ choice: 'Still there', note: 'The ramp is still blocked.' })
+    const response = await postUpdate(originalReport.id).send({
+      choice: 'Still there',
+      note: 'The ramp is still blocked.',
+    })
 
     expect(response.status).to.equal(201)
     expect(response.body.updates[0].photo).to.equal(null)
@@ -208,12 +253,13 @@ describe('Report details and updates', function () {
     ]
     const before = await Report.findOne({ id: originalReport.id }).lean()
     for (const values of invalidUpdates) {
-      const response = await postUpdate(originalReport.id)
-        .send(values)
+      const response = await postUpdate(originalReport.id).send(values)
 
       expect(response.status).to.equal(400)
       expect(response.body.errors).to.be.an('object').and.not.be.empty
-      expect(await Report.findOne({ id: originalReport.id }).lean()).to.deep.equal(before)
+      expect(
+        await Report.findOne({ id: originalReport.id }).lean(),
+      ).to.deep.equal(before)
     }
   })
 

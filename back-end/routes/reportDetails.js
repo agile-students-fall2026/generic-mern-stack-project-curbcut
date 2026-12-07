@@ -7,7 +7,10 @@ import validateUpdate from '../validation/validateUpdate.js'
 const router = express.Router()
 
 async function sendReport(request, response) {
-  const report = await Report.findOne({ id: request.params.reportId }, '-_id -__v').lean()
+  const report = await Report.findOne(
+    { id: request.params.reportId },
+    '-_id -__v',
+  ).lean()
 
   if (!report) {
     response.status(404).json({ error: 'Report not found.' })
