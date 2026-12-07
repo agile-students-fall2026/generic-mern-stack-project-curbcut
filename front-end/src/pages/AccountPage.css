@@ -26,6 +26,15 @@
   text-decoration: none;
 }
 
+/* Buttons (like Log out) look the same as the links above */
+button.account__button {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
 .account__links {
   display: grid;
   border-top: 1px solid var(--app-divider);
