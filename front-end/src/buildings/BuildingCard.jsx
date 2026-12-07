@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom'
 import './BuildingCard.css'
 
-function BuildingCard({ building, locations, locationStatus, href }) {
+function BuildingCard({
+  building,
+  locations,
+  locationStatus,
+  href,
+  activeReportCount,
+}) {
   const buildingLocations = locations.filter(
     (location) => location.buildingId === building.id,
   )
@@ -25,6 +31,15 @@ function BuildingCard({ building, locations, locationStatus, href }) {
     entranceCoverage = `${entrances.length} documented entrances`
   }
 
+  // Search sends how many active reports the building has.
+  // Other pages leave it out, so the line is not shown there.
+  let reportCoverage = ''
+  if (activeReportCount === 1) {
+    reportCoverage = '1 active report'
+  } else if (activeReportCount !== undefined) {
+    reportCoverage = activeReportCount + ' active reports'
+  }
+
   return (
     <Link className="building-card" to={href}>
       <div className="building-card-heading">
@@ -34,6 +49,9 @@ function BuildingCard({ building, locations, locationStatus, href }) {
       <p className="building-card-address">
         {building.address || 'Address not documented'}
       </p>
+      {reportCoverage && (
+        <p className="building-card-detail">{reportCoverage}</p>
+      )}
       {locationStatus === 'ready' && (
         <div className="building-card-coverage">
           <p className="building-card-detail">{floorCoverage}</p>

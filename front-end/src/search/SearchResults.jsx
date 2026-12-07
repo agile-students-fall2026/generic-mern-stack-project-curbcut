@@ -96,6 +96,7 @@ function SearchResults({ search, buildings, reports, locations, onNewSearch }) {
               locations={locations}
               locationStatus="ready"
               href={`/buildings/${building.id}`}
+              activeReportCount={building.activeReportCount}
             />
           ))}
         </div>
