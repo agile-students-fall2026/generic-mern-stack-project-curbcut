@@ -10,4 +10,11 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
     },
   },
+  // Settings for our front-end tests (npm test)
+  test: {
+    // Pretend to be a web browser, so React can draw our screens
+    environment: 'jsdom',
+    // Clear the pretend screen after every test
+    globals: true,
+  },
 })
