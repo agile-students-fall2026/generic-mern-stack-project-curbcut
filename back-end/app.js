@@ -47,6 +47,15 @@ app.use('/api', function (request, response) {
   response.status(404).json({ error: 'This address does not exist.' })
 })
 
+// Send the finished website (made by "npm run build" in the front-end folder)
+app.use(express.static('../front-end/dist'))
+
+// Any other address, like /browse, gets the website's main page,
+// and React shows the right screen
+app.get('/{*page}', function (request, response) {
+  response.sendFile('index.html', { root: '../front-end/dist' })
+})
+
 function handleError(error, request, response, next) {
   let status = 500
 
