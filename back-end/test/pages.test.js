@@ -12,23 +12,38 @@ import app from '../app.js'
 const websiteFolder = path.join(import.meta.dirname, '../../front-end/dist')
 const mainPage = path.join(websiteFolder, 'index.html')
 
-// True if these tests made a pretend website, so they delete it afterwards
-let madePretendWebsite = false
+// What the tests made, so they delete only those afterwards
+let madeFolder = false
+let madeMainPage = false
+
+// The main page's contents, to check the server sends exactly this page
+let mainPageText = ''
 
 describe('The website pages', function () {
   // The tests need a main page. Make a tiny pretend one if there is no build.
   before(function () {
-    if (!fs.existsSync(mainPage)) {
-      fs.mkdirSync(websiteFolder, { recursive: true })
-      fs.writeFileSync(mainPage, '<p>CurbCut test page</p>')
-      madePretendWebsite = true
+    if (!fs.existsSync(websiteFolder)) {
+      fs.mkdirSync(websiteFolder)
+      madeFolder = true
     }
+
+    if (!fs.existsSync(mainPage)) {
+      fs.writeFileSync(mainPage, '<p>CurbCut test page</p>')
+      madeMainPage = true
+    }
+
+    mainPageText = fs.readFileSync(mainPage, 'utf-8')
   })
 
-  // Delete the pretend website, so it never ends up in git
+  // Delete only what the tests made, so other files in dist are kept
   after(function () {
-    if (madePretendWebsite) {
-      fs.rmSync(websiteFolder, { recursive: true })
+    if (madeMainPage) {
+      fs.rmSync(mainPage)
+    }
+
+    // rmdirSync only removes an empty folder
+    if (madeFolder) {
+      fs.rmdirSync(websiteFolder)
     }
   })
 
@@ -37,6 +52,7 @@ describe('The website pages', function () {
 
     expect(response.status).to.equal(200)
     expect(response.headers['content-type']).to.include('text/html')
+    expect(response.text).to.equal(mainPageText)
   })
 
   it('sends the main page for a report page', async function () {
@@ -44,6 +60,7 @@ describe('The website pages', function () {
 
     expect(response.status).to.equal(200)
     expect(response.headers['content-type']).to.include('text/html')
+    expect(response.text).to.equal(mainPageText)
   })
 
   it('still answers 404 for an /api address that does not exist', async function () {
