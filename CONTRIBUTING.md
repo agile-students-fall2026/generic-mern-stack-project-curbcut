@@ -151,6 +151,7 @@ Run these commands from `front-end/` before requesting review:
 npm run format
 npm run format:check
 npm run lint
+npm test
 npm run build
 ```
 
@@ -158,7 +159,7 @@ All checks must finish successfully. The production build is generated in `front
 
 Run `npm run preview` from `front-end/` to preview the production build locally.
 
-An automated application test suite has not been configured yet. Manually verify affected interactions and describe the checks in the pull request. For documentation changes, preview the Markdown and verify links, paths, and commands.
+Run `npm test` in `front-end/` for the front-end tests and in `back-end/` for the back-end tests. Also check the affected interactions by hand, and describe the checks in the pull request. For documentation changes, preview the Markdown and verify links, paths, and commands.
 
 Document any checks that could not be run and resolve those limitations with the reviewer before merging.
 
