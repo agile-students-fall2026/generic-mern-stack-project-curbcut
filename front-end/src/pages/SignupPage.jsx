@@ -1,16 +1,30 @@
 import './AccountPage.css'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../auth/AuthContext'
 
 function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
-  const { login } = useContext(AuthContext)
+  const [signupSuccess, setSignupSuccess] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { token, login } = useContext(AuthContext)
+
+  const location = useLocation()
+  const navigate = useNavigate()
+  const destination = location.state?.from || '/account'
+  useEffect(() => {
+    if (!signupSuccess || !token) return
+    const timer = setTimeout(() => {
+      navigate(destination, { replace: true })
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [signupSuccess, token, navigate, destination])
 
   async function handleSubmit(event) {
     event.preventDefault()
-
+    if (isSubmitting || token || signupSuccess) return
     const nextErrors = {}
 
     if (!event.currentTarget.elements.email.validity.valid) {
@@ -27,7 +41,8 @@ function SignupPage() {
       return
     }
 
-    // The signup API call goes here once both fields pass.
+    setIsSubmitting(true)
+
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
@@ -48,11 +63,29 @@ function SignupPage() {
       }
 
       login(data.token)
+      setPassword('')
+      setSignupSuccess(true)
     } catch {
       setErrors({ form: 'Could not complete signup. Please try again.' })
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
+  if (signupSuccess && token) {
+    return (
+      <main className="account">
+        <h1 className="account__title">Account created</h1>
+        <p role="status">
+          Your account has been created successfully. You are now logged in.
+        </p>
+      </main>
+    )
+  }
+
+  if (token) {
+    return <Navigate to="/account" replace />
+  }
   return (
     <main className="account">
       <h1 className="account__title">Sign up</h1>
@@ -66,6 +99,7 @@ function SignupPage() {
             type="email"
             autoComplete="email"
             required
+            disabled={isSubmitting}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-invalid={Boolean(errors.email)}
@@ -91,8 +125,12 @@ function SignupPage() {
           {errors.password && <p id="password-error">{errors.password}</p>}
         </div>
         {errors.form && <p role="alert">{errors.form}</p>}
-        <button type="submit" className="account__button">
-          Sign up
+        <button
+          type="submit"
+          className="account__button"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Signing up…' : 'Sign up'}
         </button>
       </form>
     </main>
