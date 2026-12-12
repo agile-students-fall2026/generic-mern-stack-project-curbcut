@@ -10,7 +10,7 @@ COPY . /app
 RUN cd /app/front-end && npm ci && npm run build
 
 # Install the back end's tools
-RUN cd /app/back-end && npm install --omit=dev
+RUN cd /app/back-end && npm ci --omit=dev
 
 # Start CurbCut
 WORKDIR /app/back-end
