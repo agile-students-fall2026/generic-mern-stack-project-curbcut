@@ -1,15 +1,24 @@
 import express from 'express'
-import fs from 'fs'
 import { randomUUID } from 'node:crypto'
 import validateReport from '../validation/validateReport.js'
 import multer from 'multer'
 import requireAuth from '../middleware/requireAuth.js'
 import Report from '../models/Report.js'
 import Location from '../models/Location.js'
+import Photo from '../models/Photo.js'
+import validatePhoto, { maxPhotoSize } from '../validation/validatePhoto.js'
+import { savePhoto, deletePhoto } from '../services/photoStorage.js'
 
 const router = express.Router()
-const photoDirectory = 'data/report-photos'
-router.use('/photos', express.static(photoDirectory))
+router.get('/photos/:id', async function (request, response) {
+  const photo = await Photo.findOne({ id: request.params.id })
+
+  if (!photo) {
+    return response.status(404).json({ error: 'Photo not found.' })
+  }
+
+  return response.type(photo.contentType).send(photo.contents)
+})
 
 router.get('/', async function (request, response) {
   const reports = await Report.find({}, '-_id -__v')
@@ -21,7 +30,7 @@ router.get('/', async function (request, response) {
 
 const uploadPhoto = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5_000_000 },
+  limits: { fileSize: maxPhotoSize },
 }).single('photo')
 
 function handlePhotoUpload(request, response, next) {
@@ -48,18 +57,10 @@ router.post(
     const errors = validateReport(request.body, locations)
     const photo = request.file
 
-    if (photo && !['image/jpeg', 'image/png'].includes(photo.mimetype)) {
-      errors.photo = 'Choose a JPEG or PNG photo.'
-    } else if (photo && photo.size === 0) {
-      errors.photo = 'Choose a photo that is not empty.'
-    } else if (photo) {
-      const signature =
-        photo.mimetype === 'image/png'
-          ? Buffer.from('89504e470d0a1a0a', 'hex')
-          : Buffer.from('ffd8ff', 'hex')
-      if (!photo.buffer.subarray(0, signature.length).equals(signature)) {
-        errors.photo = 'Choose a valid JPEG or PNG photo.'
-      }
+    const photoError = validatePhoto(photo)
+
+    if (photoError) {
+      errors.photo = photoError
     }
 
     if (Object.keys(errors).length > 0) {
@@ -75,8 +76,6 @@ router.post(
     } = request.body
     const now = new Date().toISOString()
     const id = randomUUID()
-    const extension = photo?.mimetype === 'image/png' ? 'png' : 'jpg'
-    const photoName = photo ? `${id}.${extension}` : null
     const report = {
       id,
       buildingId,
@@ -87,27 +86,17 @@ router.post(
       observedAt,
       createdAt: now,
       updatedAt: now,
-      photo: photoName
-        ? {
-            url: `/api/reports/photos/${photoName}`,
-            alt: 'Submitted barrier photo',
-          }
-        : null,
+      photo: null,
       status: 'Active',
     }
 
-    const photoPath = photoName ? `${photoDirectory}/${photoName}` : null
     let savedReport
 
     try {
-      if (photoPath) {
-        fs.mkdirSync(photoDirectory, { recursive: true })
-        fs.writeFileSync(photoPath, photo.buffer)
-      }
-
+      report.photo = await savePhoto(photo)
       savedReport = await Report.create(report)
     } catch (error) {
-      if (photoPath) fs.rmSync(photoPath, { force: true })
+      await deletePhoto(report.photo)
       throw error
     }
 
