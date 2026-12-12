@@ -17,7 +17,6 @@ function ReportForm({ initialLocation = null }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
   const [submittedReport, setSubmittedReport] = useState(null)
-  const [forceFailure, setForceFailure] = useState(false)
   const submissionLock = useRef(false)
 
   const { loading, error, retryLoad, submitReport } = useReports()
@@ -55,7 +54,7 @@ function ReportForm({ initialLocation = null }) {
     setIsSubmitting(true)
 
     try {
-      const report = await submitReport(values, { forceFailure })
+      const report = await submitReport(values)
       setSubmittedReport(report)
     } catch (submitError) {
       if (submitError.fieldErrors) {
@@ -78,7 +77,6 @@ function ReportForm({ initialLocation = null }) {
     setErrors({})
     setSubmissionError('')
     setSubmittedReport(null)
-    setForceFailure(false)
     submissionLock.current = false
   }
 
@@ -270,19 +268,6 @@ function ReportForm({ initialLocation = null }) {
             onChange={(value) => changeField(setPhoto, value)}
           />
           {errors.photo && <p className="reporting__error">{errors.photo}</p>}
-
-          {import.meta.env.DEV && (
-            <div className="reporting__field">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={forceFailure}
-                  onChange={(event) => setForceFailure(event.target.checked)}
-                />{' '}
-                Simulate submission failure
-              </label>
-            </div>
-          )}
 
           {submissionError && (
             <p className="reporting__error" role="alert">
