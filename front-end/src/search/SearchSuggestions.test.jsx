@@ -48,17 +48,20 @@ test('says so when nothing matches', () => {
   expect(screen.getByText('No suggestions found.')).toBeInTheDocument()
 })
 
-test('the See all results and Cancel buttons work', async () => {
-  // These change to true when the buttons are clicked
-  let sawAllResults = false
-  let cancelled = false
+// The two buttons are tested one at a time, so each test can check that
+// only its own button's function ran
+
+test('See all results runs only the See all results function', async () => {
+  // These count how many times each function runs
+  let seeAllClicks = 0
+  let cancelClicks = 0
 
   function seeAll() {
-    sawAllResults = true
+    seeAllClicks = seeAllClicks + 1
   }
 
   function cancel() {
-    cancelled = true
+    cancelClicks = cancelClicks + 1
   }
 
   render(
@@ -72,11 +75,41 @@ test('the See all results and Cancel buttons work', async () => {
     </MemoryRouter>,
   )
 
-  // userEvent clicks the buttons like a real person would
+  // userEvent clicks the button like a real person would
   const user = userEvent.setup()
   await user.click(screen.getByText('See all results'))
+
+  expect(seeAllClicks).toBe(1)
+  expect(cancelClicks).toBe(0)
+})
+
+test('Cancel runs only the Cancel function', async () => {
+  // These count how many times each function runs
+  let seeAllClicks = 0
+  let cancelClicks = 0
+
+  function seeAll() {
+    seeAllClicks = seeAllClicks + 1
+  }
+
+  function cancel() {
+    cancelClicks = cancelClicks + 1
+  }
+
+  render(
+    <MemoryRouter>
+      <SearchSuggestions
+        buildings={buildings}
+        reports={reports}
+        onSeeAll={seeAll}
+        onCancel={cancel}
+      />
+    </MemoryRouter>,
+  )
+
+  const user = userEvent.setup()
   await user.click(screen.getByText('Cancel'))
 
-  expect(sawAllResults).toBe(true)
-  expect(cancelled).toBe(true)
+  expect(cancelClicks).toBe(1)
+  expect(seeAllClicks).toBe(0)
 })
