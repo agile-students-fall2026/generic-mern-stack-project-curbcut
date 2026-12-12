@@ -76,7 +76,7 @@ function ReportsProvider({ children }) {
     setLoadAttempt((previous) => previous + 1)
   }
 
-  async function submitReport(values) {
+  async function submitReport(values, { forceFailure = false } = {}) {
     if (loading || error) {
       throw new Error('Reports are unavailable. Load the sample reports first.')
     }
@@ -110,6 +110,10 @@ function ReportsProvider({ children }) {
     submittingRef.current = true
 
     try {
+      if (import.meta.env.DEV && forceFailure) {
+        throw new Error('Simulated submission failure. Please try again.')
+      }
+
       const fields = {
         buildingId,
         [locationType === 'entrance' ? 'entranceId' : 'floorId']: locationId,
