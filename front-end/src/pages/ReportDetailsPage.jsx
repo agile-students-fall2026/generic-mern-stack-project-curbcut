@@ -1,18 +1,32 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { AuthContext } from '../auth/AuthContext'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AddUpdateForm from '../reports/AddUpdateForm'
 import './ReportDetailsPage.css'
 import useReports from '../reports/useReports'
 
 function ReportDetails({ report, locationName, locationHref, onUpdate }) {
   const { token } = useContext(AuthContext)
-  const [updateChoice, setUpdateChoice] = useState(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const from = location.pathname + location.search + location.hash
+  const savedChoice = location.state?.updateChoice
+  const [updateChoice, setUpdateChoice] = useState(() =>
+    ['', 'Still there', "It's cleared"].includes(savedChoice)
+      ? savedChoice
+      : null,
+  )
+  const authState = { from, updateChoice }
   const triggerRef = useRef(null)
   const [updatePosted, setUpdatePosted] = useState(false)
   const confirmationRef = useRef(null)
   const { refreshReports } = useReports()
-
+  // Clear the saved choice once the update form has been restored.
+  useEffect(() => {
+    if (savedChoice !== undefined) {
+      navigate(from, { replace: true, state: null })
+    }
+  }, [savedChoice, navigate, from])
   useEffect(() => {
     if (updatePosted) {
       confirmationRef.current.focus()
@@ -117,18 +131,23 @@ function ReportDetails({ report, locationName, locationHref, onUpdate }) {
 
       {updateChoice !== null && !token && (
         <div>
-          <p role="status">Log in to post an update.</p>
+          <p role="status">Log in or sign up to post an update.</p>
+
           <div className="report-details__actions">
-            <Link className="reporting__button" to="/login">
+            <Link className="reporting__button" to="/login" state={authState}>
               Log in
             </Link>
+
+            <Link className="reporting__button" to="/signup" state={authState}>
+              Sign up
+            </Link>
+
             <button type="button" onClick={cancelUpdate}>
               Cancel
             </button>
           </div>
         </div>
       )}
-
       {updateChoice !== null && token && (
         <AddUpdateForm
           key={updateChoice}

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthContext } from '../auth/AuthContext'
 import ReportForm from './ReportForm'
 
@@ -138,14 +138,21 @@ function ReportLocationLoader({ buildingId, entranceId }) {
 
 function ReportRoute() {
   const { token } = useContext(AuthContext)
+  const location = useLocation()
+  const authState = {
+    from: location.pathname + location.search + location.hash,
+  }
   const [searchParams] = useSearchParams()
 
   if (!token) {
     return (
       <main className="account">
         <h1 className="account__title">Log in to submit a report</h1>
-        <Link to="/login" className="account__button">
+        <Link to="/login" state={authState} className="account__button">
           Log in
+        </Link>
+        <Link to="/signup" state={authState} className="account__button">
+          Sign Up
         </Link>
       </main>
     )
