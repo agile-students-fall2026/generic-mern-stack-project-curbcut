@@ -20,7 +20,7 @@ describe('Building routes', function () {
 
     expect(response.status).to.equal(200)
     expect(response.headers['content-type']).to.include('application/json')
-    expect(response.body).to.deep.equal(fixture)
+    expect(response.body).to.deep.equal({ buildings: fixture.buildings })
   })
 
   it('returns the selected building and its elevator definitions', async function () {
@@ -55,7 +55,11 @@ describe('Building routes', function () {
   })
 
   it('returns a building added directly to the database', async function () {
-    const building = { ...fixture.buildings[0], id: 'test-building', name: 'Test Building' }
+    const building = {
+      ...fixture.buildings[0],
+      id: 'test-building',
+      name: 'Test Building',
+    }
     await Building.create(building)
 
     try {
