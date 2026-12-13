@@ -1,10 +1,11 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import BuildingDetails from '../buildings/BuildingDetails'
 import useReports from '../reports/useReports'
 
 // Shows Hoang's Building details screen at /buildings/<building id>
 function BuildingDetailsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   // Read the building id from the page address,
   // for example "kimmel-center" from /buildings/kimmel-center
@@ -23,9 +24,16 @@ function BuildingDetailsPage() {
     return '/reports/' + reportId
   }
 
-  // Go back to the page before
+  // Go back to the page before. If this page was opened straight from a
+  // link, there is no CurbCut page before it, so go to the building list.
+  // The list replaces this page and remembers it was opened from a link,
+  // so Back on the list goes to Home instead of coming back here
   function goBack() {
-    navigate(-1)
+    if (location.key === 'default') {
+      navigate('/buildings', { replace: true, state: { openedFromLink: true } })
+    } else {
+      navigate(-1)
+    }
   }
 
   return (

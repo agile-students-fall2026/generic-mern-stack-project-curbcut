@@ -1,12 +1,12 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import validateReport from '../validation/validateReport.js'
-import multer from 'multer'
+import handlePhotoUpload from '../middleware/handlePhotoUpload.js'
 import requireAuth from '../middleware/requireAuth.js'
 import Report from '../models/Report.js'
 import Location from '../models/Location.js'
 import Photo from '../models/Photo.js'
-import validatePhoto, { maxPhotoSize } from '../validation/validatePhoto.js'
+import validatePhoto from '../validation/validatePhoto.js'
 import { savePhoto, deletePhoto } from '../services/photoStorage.js'
 
 const router = express.Router()
@@ -27,25 +27,6 @@ router.get('/', async function (request, response) {
 
   return response.json(reports)
 })
-
-const uploadPhoto = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: maxPhotoSize },
-}).single('photo')
-
-function handlePhotoUpload(request, response, next) {
-  uploadPhoto(request, response, function (error) {
-    if (!error) return next()
-    if (!(error instanceof multer.MulterError)) return next(error)
-
-    const message =
-      error.code === 'LIMIT_FILE_SIZE'
-        ? 'Choose a photo no larger than 5 MB.'
-        : 'Upload one file using the photo field.'
-
-    return response.status(400).json({ errors: { photo: message } })
-  })
-}
 
 router.post(
   '/',
