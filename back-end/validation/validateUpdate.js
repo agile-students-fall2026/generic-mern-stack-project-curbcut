@@ -1,8 +1,9 @@
-function validateUpdate(values) {
+import validatePhoto from './validatePhoto.js'
+
+function validateUpdate(values, photo) {
   const errors = {}
   const choice = values?.choice
   const note = values?.note
-  const photo = values?.photo
   const choices = ['Still there', "It's cleared", 'It has changed']
 
   if (!choices.includes(choice)) {
@@ -13,8 +14,13 @@ function validateUpdate(values) {
     errors.note = 'Describe what you observed.'
   }
 
-  if (choice === "It's cleared" || (photo !== undefined && photo !== null)) {
-    errors.photo = 'Photo updates are not available yet.'
+  const photoError = validatePhoto(photo)
+  if (values?.photo != null) {
+    errors.photo = 'Upload a photo file.'
+  } else if (photoError) {
+    errors.photo = photoError
+  } else if (choice === "It's cleared" && !photo) {
+    errors.photo = 'Add a photo showing the cleared location.'
   }
 
   return errors
