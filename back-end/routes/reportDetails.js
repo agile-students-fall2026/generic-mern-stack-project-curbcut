@@ -1,5 +1,7 @@
 import express from 'express'
 import requireAuth from '../middleware/requireAuth.js'
+import handlePhotoUpload from '../middleware/handlePhotoUpload.js'
+import { savePhoto, deletePhoto } from '../services/photoStorage.js'
 import Report from '../models/Report.js'
 import { randomUUID } from 'node:crypto'
 import validateUpdate from '../validation/validateUpdate.js'
@@ -23,7 +25,7 @@ async function sendReport(request, response) {
 
 async function addUpdate(request, response) {
   const reportId = request.params.reportId
-  const errors = validateUpdate(request.body)
+  const errors = validateUpdate(request.body, request.file)
   if (Object.keys(errors).length > 0) {
     if (!(await Report.exists({ id: reportId }))) {
       response.status(404).json({ error: 'Report not found.' })
@@ -44,18 +46,34 @@ async function addUpdate(request, response) {
     photo: null,
   }
 
-  const report = await Report.findOneAndUpdate(
-    { id: reportId },
-    {
-      $push: { updates: update },
-      $inc: { updateCount: 1 },
-      $max: { updatedAt: new Date(update.createdAt) },
-      $set: { status: 'Active' },
-    },
-    { returnDocument: 'after', projection: '-_id -__v', runValidators: true },
-  ).lean()
+  let status = 'Active'
+  if (choice === "It's cleared") {
+    status = 'Resolved'
+  }
+
+  let report
+  try {
+    update.photo = await savePhoto(
+      request.file,
+      'Photo attached to this update',
+    )
+    report = await Report.findOneAndUpdate(
+      { id: reportId },
+      {
+        $push: { updates: update },
+        $inc: { updateCount: 1 },
+        $max: { updatedAt: new Date(update.createdAt) },
+        $set: { status },
+      },
+      { returnDocument: 'after', projection: '-_id -__v', runValidators: true },
+    ).lean()
+  } catch (error) {
+    await deletePhoto(update.photo)
+    throw error
+  }
 
   if (!report) {
+    await deletePhoto(update.photo)
     response.status(404).json({ error: 'Report not found.' })
     return
   }
@@ -65,6 +83,6 @@ async function addUpdate(request, response) {
 }
 
 router.get('/:reportId', sendReport)
-router.post('/:reportId/updates', requireAuth, addUpdate)
+router.post('/:reportId/updates', requireAuth, handlePhotoUpload, addUpdate)
 
 export default router
