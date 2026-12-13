@@ -25,10 +25,12 @@ function BuildingDetailsPage() {
   }
 
   // Go back to the page before. If this page was opened straight from a
-  // link, there is no CurbCut page before it, so go to the building list
+  // link, there is no CurbCut page before it, so go to the building list.
+  // The list replaces this page and remembers it was opened from a link,
+  // so Back on the list goes to Home instead of coming back here
   function goBack() {
     if (location.key === 'default') {
-      navigate('/buildings')
+      navigate('/buildings', { replace: true, state: { openedFromLink: true } })
     } else {
       navigate(-1)
     }

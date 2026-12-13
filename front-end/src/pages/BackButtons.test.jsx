@@ -84,6 +84,21 @@ test('Back on a building goes to the building list when it was opened from a lin
   ).toBeInTheDocument()
 })
 
+test('Back twice from a building opened from a link goes to Home', async () => {
+  const user = userEvent.setup()
+  showPages(['/buildings/kimmel-center'])
+
+  // First Back: the building list
+  await user.click(await screen.findByRole('button', { name: /back/i }))
+  expect(
+    await screen.findByRole('heading', { name: 'Supported buildings' }),
+  ).toBeInTheDocument()
+
+  // Second Back: Home, not the same building again
+  await user.click(screen.getByRole('button', { name: /back/i }))
+  expect(screen.getByText('Home page')).toBeInTheDocument()
+})
+
 test('Back on a building goes to the page before it', async () => {
   const user = userEvent.setup()
   showPages(['/search', '/buildings/kimmel-center'])

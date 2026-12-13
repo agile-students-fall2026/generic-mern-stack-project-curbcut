@@ -12,10 +12,16 @@ function SupportedBuildingsPage() {
   }
 
   // Go back to the page before. If this page was opened straight from a
-  // link, there is no CurbCut page before it, so go to Home instead
+  // link, or a building's Back sent the visitor here, there is no CurbCut
+  // page before it, so go to Home instead. Home replaces this page, so
+  // going back never loops between pages
   function goBack() {
-    if (location.key === 'default') {
-      navigate('/')
+    const openedFromLink =
+      location.key === 'default' ||
+      (location.state && location.state.openedFromLink)
+
+    if (openedFromLink) {
+      navigate('/', { replace: true })
     } else {
       navigate(-1)
     }
