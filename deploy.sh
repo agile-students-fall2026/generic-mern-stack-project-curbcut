@@ -1,11 +1,19 @@
 # Updates the live CurbCut app. Run it on the droplet: bash deploy.sh
+# GitHub runs it with the commit that passed the tests: bash deploy.sh <commit>
 
 # Stop right away if any step fails, so a failed pull or build
 # never removes the CurbCut that is already running
 set -e
 
 # Get the newest code from GitHub
-git pull
+git fetch origin
+
+# Switch to the commit GitHub tested. Run by hand with no commit, it uses the newest master
+if [ -n "$1" ]; then
+  git reset --hard "$1"
+else
+  git reset --hard origin/master
+fi
 
 # Build a new CurbCut box from the Dockerfile
 docker build -t curbcut .

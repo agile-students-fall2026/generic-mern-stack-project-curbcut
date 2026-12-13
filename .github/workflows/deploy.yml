@@ -1,0 +1,46 @@
+# After every merge into master, GitHub runs our tests, and only if they pass
+# it logs in to our droplet and updates the live app
+name: deploy
+
+on:
+  push:
+    branches: [master]
+
+# Only one deploy at a time. A new merge waits for the running deploy to finish
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the front end
+        working-directory: front-end
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+      - name: Test the back end
+        working-directory: back-end
+        run: |
+          npm ci
+          npm test
+
+  deploy:
+    # Wait for the tests, and skip the deploy if any of them failed.
+    # It deploys github.sha, the exact commit the tests just checked
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DROPLET_IP }}
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: cd generic-mern-stack-project-curbcut && bash deploy.sh ${{ github.sha }}
