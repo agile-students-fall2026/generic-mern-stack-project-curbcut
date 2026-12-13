@@ -1,8 +1,12 @@
 import './AccountPage.css'
 import { useContext, useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { AuthContext } from '../auth/AuthContext'
+import getDestination from '../auth/getDestination'
 
 function LoginPage() {
+  const location = useLocation()
+  const destination = getDestination(location.state?.from)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { token, login } = useContext(AuthContext)
@@ -48,9 +52,11 @@ function LoginPage() {
 
   if (token) {
     return (
-      <main className="account">
-        <h1 className="account__title">You’re logged in</h1>
-      </main>
+      <Navigate
+        to={destination}
+        replace
+        state={{ updateChoice: location.state?.updateChoice }}
+      />
     )
   }
 
@@ -94,6 +100,12 @@ function LoginPage() {
           {isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      <p>
+        Need an account?{' '}
+        <Link to="/signup" state={location.state} replace>
+          Sign up
+        </Link>
+      </p>
     </main>
   )
 }

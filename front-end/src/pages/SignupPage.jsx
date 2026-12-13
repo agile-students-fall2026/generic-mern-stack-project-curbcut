@@ -1,7 +1,8 @@
 import './AccountPage.css'
 import { useContext, useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../auth/AuthContext'
+import getDestination from '../auth/getDestination'
 
 function SignupPage() {
   const [email, setEmail] = useState('')
@@ -13,14 +14,21 @@ function SignupPage() {
 
   const location = useLocation()
   const navigate = useNavigate()
-  const destination = location.state?.from || '/account'
+  const destination = getDestination(location.state?.from)
+  const updateChoice = location.state?.updateChoice
+
   useEffect(() => {
     if (!signupSuccess || !token) return
+
     const timer = setTimeout(() => {
-      navigate(destination, { replace: true })
+      navigate(destination, {
+        replace: true,
+        state: { updateChoice },
+      })
     }, 2000)
+
     return () => clearTimeout(timer)
-  }, [signupSuccess, token, navigate, destination])
+  }, [signupSuccess, token, navigate, destination, updateChoice])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -84,7 +92,7 @@ function SignupPage() {
   }
 
   if (token) {
-    return <Navigate to="/account" replace />
+    return <Navigate to={destination} replace state={{ updateChoice }} />
   }
   return (
     <main className="account">
@@ -133,6 +141,12 @@ function SignupPage() {
           {isSubmitting ? 'Signing up…' : 'Sign up'}
         </button>
       </form>
+      <p>
+        Already have an account?{' '}
+        <Link to="/login" state={location.state} replace>
+          Log in
+        </Link>
+      </p>
     </main>
   )
 }
