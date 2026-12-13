@@ -137,7 +137,7 @@ function ReportLocationLoader({ buildingId, entranceId }) {
 }
 
 function ReportRoute() {
-  const { token } = useContext(AuthContext)
+  const { token, sessionExpired } = useContext(AuthContext)
   const location = useLocation()
   const authState = {
     from: location.pathname + location.search + location.hash,
@@ -147,12 +147,15 @@ function ReportRoute() {
   if (!token) {
     return (
       <main className="account">
-        <h1 className="account__title">Log in to submit a report</h1>
+        <h1 className="account__title">Log in or Sign up to submit a report</h1>
+        {sessionExpired && (
+          <p role="alert">Your session has expired. Please log in again.</p>
+        )}
         <Link to="/login" state={authState} className="account__button">
           Log in
         </Link>
         <Link to="/signup" state={authState} className="account__button">
-          Sign Up
+          Sign up
         </Link>
       </main>
     )

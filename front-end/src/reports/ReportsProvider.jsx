@@ -5,7 +5,7 @@ import validateReport from '../reporting/validateReport'
 import validateUpdate from './validateUpdate'
 
 function ReportsProvider({ children }) {
-  const { token } = useContext(AuthContext)
+  const { token, expireSession } = useContext(AuthContext)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -137,6 +137,10 @@ function ReportsProvider({ children }) {
 
       const response = await fetch('/api/reports', options)
 
+      if (response.status === 401) {
+        expireSession()
+        throw new Error('Your session has expired. Please log in again.')
+      }
       if (response.status !== 201) {
         const data = await response.json().catch(() => null)
         const submitError = new Error(
