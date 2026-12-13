@@ -41,7 +41,11 @@ We do not plan to add automatic route planning although it could be a possible f
 
 ## Project Status
 
-CurbCut is currently in Sprint 3: database integration. All of the app's data (buildings, entrances and floors, reports and their updates, user accounts and recent searches) is stored in a MongoDB Atlas database. Users sign up and log in with an email and password, and the back end keeps them logged in with a JSON Web Token (JWT).
+CurbCut is in Sprint 4: deployment. All of the app's data (buildings, entrances and floors, reports and their updates, user accounts and recent searches) is stored in a MongoDB Atlas database. Users sign up and log in with an email and password, and the back end keeps them logged in with a JSON Web Token (JWT).
+
+## Live App
+
+CurbCut is live at http://165.22.41.45. Open it on a phone to use it like a student would.
 
 ## Front-end Setup
 
@@ -62,8 +66,11 @@ To check the code and create a production build, run these from `front-end/`:
 ```bash
 npm run format:check
 npm run lint
+npm test
 npm run build
 ```
+
+`npm test` runs the front-end tests in `src/`, which end in `.test.jsx`. They draw each screen in a pretend browser and check what it shows.
 
 Run `npm run format` from `front-end/` to apply formatting before running these checks.
 The build output is generated in front-end/dist/ and is excluded from version control.
@@ -112,6 +119,47 @@ The tests use their own temporary database, so they do not need a `.env` file an
 
 Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The JSON files in `back-end/data/` are only used by the seed scripts and the tests. The app itself reads everything from MongoDB.
 
+## Deployment
+
+The live app runs on a Digital Ocean droplet, which is a rented Linux computer, inside a Docker container. The back end also sends the finished front end, so one address runs the whole app.
+
+Three files do the work:
+
+- `Dockerfile` is the recipe for the container. It builds the front end and sets up the back end.
+- `deploy.sh` gets the code from GitHub, builds a new container and swaps it in for the old one. If any step fails, the old container keeps running.
+- `.github/workflows/deploy.yml` runs after every merge into `master`. It first runs the front-end lint, tests and build and the back-end tests. Only if they all pass does it log in to the droplet and run `deploy.sh` with the exact commit that was tested. Only one deploy runs at a time.
+
+The workflow needs two repository secrets, under **Settings → Secrets and variables → Actions**: `DROPLET_IP`, the droplet's address, and `DROPLET_SSH_KEY`, a private key whose public half is in the droplet's `~/.ssh/authorized_keys`.
+
+### Setting up a new droplet
+
+Do this once. Create an Ubuntu droplet with at least 1 GB of memory, and allow its IP address in MongoDB Atlas under **Security → Network Access**. Then log in to it with `ssh root@YOUR_DROPLET_IP` and run:
+
+```bash
+apt update
+apt install -y docker.io git
+git clone https://github.com/agile-students-fall2026/generic-mern-stack-project-curbcut.git
+cd generic-mern-stack-project-curbcut
+nano back-end/.env
+```
+
+Paste in the lines from your own `back-end/.env` (`PORT=3000`, `MONGODB_URI` and `JWT_SECRET`), without quotes. Save and close the file, then start the app:
+
+```bash
+bash deploy.sh
+```
+
+### Updating the live app
+
+Merging a pull request into `master` updates the live app on its own once the tests pass. The **Actions** tab on GitHub shows each deploy. To update it by hand to the newest `master`, log in to the droplet and run:
+
+```bash
+cd generic-mern-stack-project-curbcut
+bash deploy.sh
+```
+
+To check on the app, run `docker ps` to see that the `curbcut` container is up, and `docker logs curbcut` to see what the back end printed.
+
 ## UX Design
 
 The app map, wireframes, screen descriptions and a link to the clickable prototype are in [UX-DESIGN.md](./ux-design/UX-DESIGN.md).
@@ -127,6 +175,7 @@ CurbCut will be a full-stack JavaScript web app built with:
 - **React** for the front end
 - **Express.js** on **Node.js** for the back end
 - **MongoDB** with **Mongoose** for storing buildings, entrances and reports
+- **Docker** on a **Digital Ocean** droplet for the live app
 
 Front-end and back-end setup instructions are provided above.
 
@@ -142,6 +191,8 @@ curbcut/
 │   ├── wireframes/ # Individual PNG files for M01–M21
 │   ├── wireframes.drawio
 │   └── prototype/
+├── Dockerfile       # Recipe for the container the live app runs in
+├── deploy.sh        # Updates the live app on the droplet
 ├── README.md
 └── CONTRIBUTING.md
 ```
