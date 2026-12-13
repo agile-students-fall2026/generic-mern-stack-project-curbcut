@@ -33,7 +33,8 @@ jobs:
           npm test
 
   deploy:
-    # Wait for the tests, and skip the deploy if any of them failed
+    # Wait for the tests, and skip the deploy if any of them failed.
+    # It deploys github.sha, the exact commit the tests just checked
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -42,4 +43,4 @@ jobs:
           host: ${{ secrets.DROPLET_IP }}
           username: root
           key: ${{ secrets.DROPLET_SSH_KEY }}
-          script: cd generic-mern-stack-project-curbcut && bash deploy.sh
+          script: cd generic-mern-stack-project-curbcut && bash deploy.sh ${{ github.sha }}
