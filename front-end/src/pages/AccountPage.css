@@ -47,3 +47,89 @@ button.account__button {
   color: var(--app-text);
   text-decoration: none;
 }
+
+/* The Log in and Sign up forms. Only forms are styled here, so the
+   Account page and the Report page's log in prompt keep their look */
+.account form {
+  display: grid;
+  gap: 20px;
+  padding: 24px 20px;
+  border: 1px solid var(--app-divider);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+
+/* The name above each box */
+.account form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* The same boxes as the Report form */
+.account form input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--app-text);
+  background: var(--app-background);
+}
+
+/* A box with a mistake gets a red border */
+.account form input[aria-invalid='true'] {
+  border-color: var(--app-error);
+}
+
+/* The message under a box, like "Use at least 8 characters." */
+.account form div p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--app-error);
+}
+
+/* A message about the whole form, like a wrong password */
+.account form [role='alert'] {
+  padding: 12px;
+  border: 2px solid var(--app-error);
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--app-error);
+  background: var(--app-background);
+}
+
+/* The form's button sits inside the card, so it needs no space below */
+.account form .account__button {
+  margin: 4px 0 0;
+}
+
+/* Greyed out while the form is being sent */
+.account form .account__button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* "Need an account? Sign up" under the form */
+.account form + p {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--app-muted);
+}
+
+.account form + p a {
+  font-weight: 600;
+  color: var(--app-primary);
+}
+
+/* "Your account has been created" after signing up */
+.account [role='status'] {
+  padding: 12px;
+  border: 2px solid var(--app-success);
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--app-success);
+}
