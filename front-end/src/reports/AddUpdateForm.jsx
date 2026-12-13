@@ -11,7 +11,7 @@ function AddUpdateForm({
   onCancel,
   onSuccess,
 }) {
-  const { token } = useContext(AuthContext)
+  const { token, expireSession } = useContext(AuthContext)
   const [choice, setChoice] = useState(initialChoice)
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(null)
@@ -72,6 +72,12 @@ function AddUpdateForm({
           body: JSON.stringify({ choice, note: note.trim() }),
         },
       )
+
+      if (response.status === 401) {
+        expireSession()
+        return
+      }
+
       const data = await response.json()
 
       if (!response.ok) {

@@ -6,7 +6,7 @@ import './ReportDetailsPage.css'
 import useReports from '../reports/useReports'
 
 function ReportDetails({ report, locationName, locationHref, onUpdate }) {
-  const { token } = useContext(AuthContext)
+  const { token, sessionExpired } = useContext(AuthContext)
   const location = useLocation()
   const navigate = useNavigate()
   const from = location.pathname + location.search + location.hash
@@ -131,7 +131,11 @@ function ReportDetails({ report, locationName, locationHref, onUpdate }) {
 
       {updateChoice !== null && !token && (
         <div>
-          <p role="status">Log in or sign up to post an update.</p>
+          {sessionExpired ? (
+            <p role="alert">Your session has expired. Please log in again.</p>
+          ) : (
+            <p role="status">Log in or sign up to post an update.</p>
+          )}
 
           <div className="report-details__actions">
             <Link className="reporting__button" to="/login" state={authState}>
