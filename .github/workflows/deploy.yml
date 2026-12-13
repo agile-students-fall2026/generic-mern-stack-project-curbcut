@@ -1,0 +1,17 @@
+# After every merge into master, GitHub logs in to our droplet and updates the live app
+name: deploy
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DROPLET_IP }}
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: cd generic-mern-stack-project-curbcut && bash deploy.sh
