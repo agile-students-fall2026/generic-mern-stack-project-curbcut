@@ -47,9 +47,6 @@ function AddUpdateForm({
 
     const values = { choice, note, photo }
     const nextErrors = validateUpdate(values)
-    if (photo?.file || choice === "It's cleared") {
-      nextErrors.photo = 'Photo updates and clearance are not available yet.'
-    }
     setErrors(nextErrors)
     setSubmissionError('')
 
@@ -61,15 +58,19 @@ function AddUpdateForm({
     setIsSubmitting(true)
 
     try {
+      const body = new FormData()
+      body.append('choice', choice)
+      body.append('note', note.trim())
+      if (photo?.file) {
+        body.append('photo', photo.file)
+      }
+
       const response = await fetch(
         `/api/reports/${encodeURIComponent(report.id)}/updates`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ choice, note: note.trim() }),
+          headers: { Authorization: `Bearer ${token}` },
+          body,
         },
       )
 
@@ -187,10 +188,6 @@ function AddUpdateForm({
             required={choice === "It's cleared"}
             validationError={errors.photo}
           />
-          <p className="reporting__hint">
-            Text updates are saved and remain after refresh. Photo updates and
-            clearance are not available yet.
-          </p>
           <div className="reporting__actions">
             <button
               className="reporting__button reporting__button--primary"
