@@ -3,6 +3,7 @@ import request from 'supertest'
 import app from '../app.js'
 import { randomUUID } from 'node:crypto'
 import User from '../models/User.js'
+import Photo from '../models/Photo.js'
 import Report from '../models/Report.js'
 import Location from '../models/Location.js'
 import readData from '../data/readData.js'
@@ -10,6 +11,11 @@ import validateUpdate from '../validation/validateUpdate.js'
 
 describe('Report details and updates', function () {
   const originalReport = readData('reports.json')[0]
+
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXZkAAAAASUVORK5CYII=',
+    'base64',
+  )
 
   let token
   const previousSecret = process.env.JWT_SECRET
@@ -54,6 +60,7 @@ describe('Report details and updates', function () {
   })
 
   afterEach(async function () {
+    await Photo.deleteMany({})
     await Report.deleteMany({
       id: { $in: [originalReport.id, 'other-report'] },
     })
@@ -63,8 +70,11 @@ describe('Report details and updates', function () {
     const before = await Report.findOne({ id: originalReport.id }).lean()
     const response = await request(app)
       .post('/api/reports/' + originalReport.id + '/updates')
-      .send({ choice: 'Still there', note: 'Checked today.' })
+      .field('choice', "It's cleared")
+      .field('note', 'Checked today.')
+      .attach('photo', png, 'ramp.png')
     expect(response.status).to.equal(401)
+    expect(await Photo.countDocuments()).to.equal(0)
     expect(
       await Report.findOne({ id: originalReport.id }).lean(),
     ).to.deep.equal(before)
@@ -239,6 +249,79 @@ describe('Report details and updates', function () {
     expect(response.status).to.equal(201)
     expect(response.body.updates[0].photo).to.equal(null)
     expect(await Report.findOne({ id: other.id }).lean()).to.deep.equal(before)
+  })
+
+  function clearReport(id) {
+    return postUpdate(id)
+      .field('choice', "It's cleared")
+      .field('note', 'The ramp is clear.')
+      .attach('photo', png, 'ramp.png')
+  }
+
+  it('resolves a report and keeps the evidence after reopening', async function () {
+    const id = originalReport.id
+    const cleared = await clearReport(id).expect(201)
+    const update = cleared.body.updates[0]
+    expect(cleared.body.status).to.equal('Resolved')
+    expect(cleared.body.updateCount).to.equal(1)
+    expect(cleared.body.updatedAt).to.equal(update.createdAt)
+    expect(cleared.body.photo).to.deep.equal(originalReport.photo)
+    expect(update.choice).to.equal("It's cleared")
+
+    const detail = await request(app)
+      .get('/api/reports/' + id)
+      .expect(200)
+    expect(detail.body).to.deep.equal(cleared.body)
+
+    const reopened = await postUpdate(id)
+      .field('choice', 'It has changed')
+      .field('note', 'A box is back.')
+      .attach('photo', png, 'box.png')
+      .expect(201)
+    expect(reopened.body.status).to.equal('Active')
+    expect(reopened.body.updateCount).to.equal(2)
+    expect(reopened.body.updates[0]).to.deep.equal(update)
+    expect(reopened.body.updates[1].photo.url).not.to.equal(update.photo.url)
+
+    const photo = await request(app).get(update.photo.url).expect(200)
+    expect(photo.type).to.equal('image/png')
+    expect(photo.body).to.deep.equal(png)
+  })
+
+  it('rejects an invalid photo without changing the report', async function () {
+    const id = originalReport.id
+    const before = await Report.findOne({ id }).lean()
+    const response = await postUpdate(id)
+      .field('choice', "It's cleared")
+      .field('note', 'The ramp is clear.')
+      .attach('photo', Buffer.from('not an image'), 'ramp.png')
+      .expect(400)
+    expect(response.body.errors.photo).to.equal(
+      'Choose a valid JPEG or PNG photo.',
+    )
+    expect(await Photo.countDocuments()).to.equal(0)
+    expect(await Report.findOne({ id }).lean()).to.deep.equal(before)
+  })
+
+  it('removes the uploaded photo if the report is missing', async function () {
+    await clearReport('missing').expect(404)
+    expect(await Photo.countDocuments()).to.equal(0)
+  })
+
+  it('removes the new photo if saving the update fails', async function () {
+    const id = originalReport.id
+    const before = await Report.findOne({ id }).lean()
+    const findOneAndUpdate = Report.findOneAndUpdate
+    try {
+      Report.findOneAndUpdate = function () {
+        throw new Error('Simulated update database failure')
+      }
+      await clearReport(id).expect(500)
+    } finally {
+      Report.findOneAndUpdate = findOneAndUpdate
+    }
+    expect(await Photo.countDocuments()).to.equal(0)
+    expect(await Report.findOne({ id }).lean()).to.deep.equal(before)
   })
 
   it('rejects invalid updates without changing the saved report', async function () {
