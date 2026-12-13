@@ -9,7 +9,6 @@ import Report from '../models/Report.js'
 import Photo from '../models/Photo.js'
 import Location from '../models/Location.js'
 import readData from '../data/readData.js'
-import { reporters } from 'mocha'
 
 describe('report routes', function () {
   function validSubmission() {
@@ -65,7 +64,7 @@ describe('report routes', function () {
 
   describe('GET /api/reports', function () {
     it('returns the seeded report with its original fields', async function () {
-      const fixtures = readData(`reports.json`)
+      const fixtures = readData('reports.json')
       await Report.create(fixtures)
       const response = await request(app).get('/api/reports')
       expect(response.status).to.equal(200)
@@ -443,10 +442,6 @@ describe('report routes', function () {
   it('leaves no report or photo when the report is invalid', async function () {
     const reportCountBefore = await Report.countDocuments()
     const photoCountBefore = await Photo.countDocuments()
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXZkAAAAASUVORK5CYII=',
-      'base64',
-    )
 
     const response = await authenticatedPost(app, '/api/reports')
       .field('buildingId', 'kimmel-center')
