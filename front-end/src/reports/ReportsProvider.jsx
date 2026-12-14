@@ -2,9 +2,11 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { AuthContext } from '../auth/AuthContext'
 import ReportsContext from './ReportsContext'
 import validateReport from '../reporting/validateReport'
+import getTokenUserId from '../auth/getTokenUserId'
 
 function ReportsProvider({ children }) {
-  const { token, expireSession } = useContext(AuthContext)
+  const { token, expireSession, setReportDraft, setDraftOwnerId } =
+    useContext(AuthContext)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -130,6 +132,13 @@ function ReportsProvider({ children }) {
       const response = await fetch('/api/reports', options)
 
       if (response.status === 401) {
+        const userId = getTokenUserId(token)
+
+        if (userId) {
+          setDraftOwnerId(userId)
+          setReportDraft(values)
+        }
+
         expireSession()
         throw new Error('Your session has expired. Please log in again.')
       }
@@ -151,11 +160,13 @@ function ReportsProvider({ children }) {
       }
 
       reportVersionRef.current += 1
+
       setReports((previous) => [
         report,
         ...previous.filter((item) => item.id !== report.id),
       ])
 
+      setReportDraft(null)
       return report
     } finally {
       submittingRef.current = false

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
+import { AuthContext } from '../auth/AuthContext'
 import useReports from '../reports/useReports'
 import LocationSelector from './LocationSelector'
 import ObservationTimeEditor from './ObservationTimeEditor'
@@ -8,11 +9,17 @@ import ReportConfirmation from './ReportConfirmation'
 import './ReportForm.css'
 
 function ReportForm({ initialLocation = null }) {
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('')
-  const [observedAt, setObservedAt] = useState(() => new Date())
-  const [location, setLocation] = useState(initialLocation)
-  const [photo, setPhoto] = useState(null)
+  const { reportDraft, setReportDraft } = useContext(AuthContext)
+
+  const [description, setDescription] = useState(reportDraft?.description ?? '')
+  const [category, setCategory] = useState(reportDraft?.category ?? '')
+  const [observedAt, setObservedAt] = useState(
+    () => reportDraft?.observedAt ?? new Date(),
+  )
+  const [location, setLocation] = useState(
+    reportDraft?.location ?? initialLocation,
+  )
+  const [photo, setPhoto] = useState(reportDraft?.photo ?? null)
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
@@ -69,6 +76,7 @@ function ReportForm({ initialLocation = null }) {
   }
 
   function startNewReport() {
+    setReportDraft(null)
     setLocation(null)
     setCategory('')
     setObservedAt(new Date())
@@ -273,6 +281,17 @@ function ReportForm({ initialLocation = null }) {
             <p className="reporting__error" role="alert">
               {submissionError}
             </p>
+          )}
+
+          {reportDraft && (
+            <button
+              type="button"
+              className="reporting__button"
+              onClick={startNewReport}
+              disabled={isSubmitting}
+            >
+              Discard draft
+            </button>
           )}
 
           <button

@@ -3,6 +3,7 @@ import { AuthContext } from '../auth/AuthContext'
 import PhotoSelector from '../reporting/PhotoSelector'
 import validateUpdate from './validateUpdate'
 import '../reporting/ReportForm.css'
+import getTokenUserId from '../auth/getTokenUserId'
 
 function AddUpdateForm({
   report,
@@ -11,10 +12,14 @@ function AddUpdateForm({
   onCancel,
   onSuccess,
 }) {
-  const { token, expireSession } = useContext(AuthContext)
-  const [choice, setChoice] = useState(initialChoice)
-  const [note, setNote] = useState('')
-  const [photo, setPhoto] = useState(null)
+  const { token, expireSession, updateDraft, setUpdateDraft, setDraftOwnerId } =
+    useContext(AuthContext)
+
+  const draft = updateDraft?.reportId === report.id ? updateDraft : null
+
+  const [choice, setChoice] = useState(draft?.choice ?? initialChoice)
+  const [note, setNote] = useState(draft?.note ?? '')
+  const [photo, setPhoto] = useState(draft?.photo ?? null)
   const [errors, setErrors] = useState({})
   const [submissionError, setSubmissionError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -75,6 +80,16 @@ function AddUpdateForm({
       )
 
       if (response.status === 401) {
+        const userId = getTokenUserId(token)
+
+        if (userId) {
+          setDraftOwnerId(userId)
+          setUpdateDraft({
+            reportId: report.id,
+            ...values,
+          })
+        }
+
         expireSession()
         return
       }

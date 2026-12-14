@@ -41,7 +41,7 @@ function LoginPage() {
         throw new Error('Login response is missing a token')
       }
 
-      login(data.token)
+      login(data.token, data.user?.id)
       setPassword('')
     } catch {
       setError('Could not log in. Please try again.')
