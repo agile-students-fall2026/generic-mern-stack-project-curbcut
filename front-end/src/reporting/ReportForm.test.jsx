@@ -4,6 +4,7 @@ import {
   cleanup,
   waitFor,
   fireEvent,
+  act,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { test, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -100,6 +101,11 @@ function renderReport(address = '/report', loggedIn = true) {
           <Routes>
             <Route path="/report" element={<ReportRoute />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<h1>Home</h1>} />
+            <Route
+              path="/buildings/:buildingId"
+              element={<h1>Building details</h1>}
+            />
           </Routes>
         </ReportsProvider>
       </AuthProvider>
@@ -148,6 +154,24 @@ function supportDialogs() {
         this.removeAttribute('open')
       }
     }
+  })
+}
+
+async function prepareValidReport(user) {
+  renderReport(reportAddress)
+
+  const submitButton = await waitForReportForm()
+
+  await fillReportForm(user, 'The ramp is blocked.')
+
+  return submitButton
+}
+
+function mockFailedSubmission() {
+  fetch.mockResolvedValueOnce({
+    ok: false,
+    status: 500,
+    json: async () => ({}),
   })
 }
 
@@ -468,6 +492,229 @@ test('keeps the user logged in when a network request fails', async () => {
   )
 
   expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('displays the saved report information after submission', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  await user.click(submitButton)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Report submitted' }),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.getByText(
+      'Thanks! Your report for Kimmel Center has been submitted.',
+    ),
+  ).toBeInTheDocument()
+
+  expect(screen.getByText('Blocked ramp')).toBeInTheDocument()
+
+  expect(screen.getByText('Kimmel Center · Main entrance')).toBeInTheDocument()
+
+  expect(screen.getByText('Active')).toBeInTheDocument()
+
+  const submissions = getReportSubmissions()
+
+  expect(submissions).toHaveLength(1)
+
+  const body = JSON.parse(submissions[0][1].body)
+
+  expect(document.querySelector('time')).toHaveAttribute(
+    'datetime',
+    body.observedAt,
+  )
+})
+
+test('preserves entered information after unsuccessful submission', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  mockFailedSubmission()
+
+  await user.click(submitButton)
+
+  expect(
+    await screen.findByText('Could not submit the report. Please try again.'),
+  ).toHaveAttribute('role', 'alert')
+
+  expect(screen.getByLabelText(/Description/i)).toHaveValue(
+    'The ramp is blocked.',
+  )
+
+  expect(screen.getByRole('button', { name: 'Blocked ramp' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    screen.getByRole('button', {
+      name: /Kimmel Center.*Main entrance/i,
+    }),
+  ).toBeInTheDocument()
+
+  expect(submitButton).toBeEnabled()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('does not display confirmation after unsuccessful submission', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  mockFailedSubmission()
+
+  await user.click(submitButton)
+
+  expect(
+    await screen.findByText('Could not submit the report. Please try again.'),
+  ).toHaveAttribute('role', 'alert')
+
+  expect(
+    screen.queryByRole('heading', { name: 'Report submitted' }),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.getByRole('heading', { name: 'Report a barrier' }),
+  ).toBeInTheDocument()
+
+  expect(screen.getByRole('button', { name: 'Submit report' })).toBeEnabled()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('prevents duplicate requests while submitting a report', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  let resolveRequest
+
+  fetch.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveRequest = resolve
+    }),
+  )
+
+  await user.click(submitButton)
+
+  expect(submitButton).toBeDisabled()
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Submitting your report…',
+  )
+
+  await user.click(submitButton)
+  await user.click(submitButton)
+
+  expect(getReportSubmissions()).toHaveLength(1)
+
+  const body = JSON.parse(getReportSubmissions()[0][1].body)
+
+  await act(async () => {
+    resolveRequest({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        ...body,
+        id: 'report-001',
+        status: 'Active',
+        photo: null,
+      }),
+    })
+  })
+
+  expect(
+    await screen.findByRole('heading', { name: 'Report submitted' }),
+  ).toBeInTheDocument()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('navigates to the building without resubmitting the report', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  await user.click(submitButton)
+
+  const buildingLink = await screen.findByRole('link', {
+    name: 'Go to Kimmel Center',
+  })
+
+  expect(buildingLink).toHaveAttribute('href', '/buildings/kimmel')
+
+  await user.click(buildingLink)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Building details' }),
+  ).toBeInTheDocument()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('returns home without resubmitting the report', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  await user.click(submitButton)
+
+  const homeLink = await screen.findByRole('link', {
+    name: 'Back to Home',
+  })
+
+  expect(homeLink).toHaveAttribute('href', '/')
+
+  await user.click(homeLink)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Home' }),
+  ).toBeInTheDocument()
+
+  expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('starts another report without resubmitting the previous report', async () => {
+  const user = userEvent.setup()
+
+  const submitButton = await prepareValidReport(user)
+
+  await user.click(submitButton)
+
+  await user.click(
+    await screen.findByRole('button', {
+      name: 'Start another report',
+    }),
+  )
+
+  expect(
+    await screen.findByRole('heading', { name: 'Report a barrier' }),
+  ).toBeInTheDocument()
+
+  expect(screen.getByLabelText(/Description/i)).toHaveValue('')
+
+  expect(screen.getByRole('button', { name: 'Blocked ramp' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+
+  expect(
+    screen.getByRole('button', {
+      name: /Choose building and entrance or floor/i,
+    }),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('heading', { name: 'Report submitted' }),
+  ).not.toBeInTheDocument()
 
   expect(getReportSubmissions()).toHaveLength(1)
 })
