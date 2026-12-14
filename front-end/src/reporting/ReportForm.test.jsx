@@ -904,3 +904,43 @@ test('rejects an empty photo file', async () => {
 
   expect(getReportSubmissions()).toHaveLength(0)
 })
+
+test('removes corrected validation errors and updates the error count on resubmission', async () => {
+  const user = userEvent.setup()
+
+  renderReport()
+
+  const submitButton = await waitForReportForm()
+
+  await user.click(submitButton)
+
+  expect(screen.getByText(/3 fields need attention/i)).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Blocked ramp' }))
+
+  await user.click(submitButton)
+
+  expect(screen.getByText(/2 fields need attention/i)).toBeInTheDocument()
+
+  expect(
+    screen.queryByText('Choose one barrier category.'),
+  ).not.toBeInTheDocument()
+
+  await user.type(screen.getByLabelText(/Description/i), 'Blocked')
+
+  await user.click(submitButton)
+
+  expect(screen.getByText(/1 field needs attention/i)).toBeInTheDocument()
+
+  expect(
+    screen.queryByText(
+      'Enter a proper description to clarify the situation to the users.',
+    ),
+  ).not.toBeInTheDocument()
+
+  expect(screen.getByText(/1 field needs attention/i)).toHaveTextContent(
+    'Choose a building and entrance or floor.',
+  )
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
