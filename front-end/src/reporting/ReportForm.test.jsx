@@ -36,6 +36,14 @@ beforeEach(() => {
   localStorage.clear()
 
   vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = vi.fn((file) => `blob:test-${file.name}`)
+      static revokeObjectURL = vi.fn()
+    },
+  )
+
+  vi.stubGlobal(
     'fetch',
     vi.fn(async (url, options = {}) => {
       if (url === '/api/auth/login') {
@@ -173,6 +181,31 @@ function mockFailedSubmission() {
     status: 500,
     json: async () => ({}),
   })
+}
+
+function createPhoto(name = 'barrier.jpg', type = 'image/jpeg') {
+  return new File(['sample photo'], name, { type })
+}
+
+function getPhotoInput() {
+  return document.querySelector('input[type="file"]')
+}
+
+function expectReportValuesPreserved() {
+  expect(screen.getByLabelText(/Description/i)).toHaveValue(
+    'The ramp is blocked.',
+  )
+
+  expect(screen.getByRole('button', { name: 'Blocked ramp' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  expect(
+    screen.getByRole('button', {
+      name: /Kimmel Center.*Main entrance/i,
+    }),
+  ).toBeInTheDocument()
 }
 
 test('prompts logged-out users to authenticate before reporting', async () => {
@@ -717,4 +750,157 @@ test('starts another report without resubmitting the previous report', async () 
   ).not.toBeInTheDocument()
 
   expect(getReportSubmissions()).toHaveLength(1)
+})
+
+test('displays a preview when a valid photo is selected', async () => {
+  const user = userEvent.setup()
+
+  await prepareValidReport(user)
+
+  const photo = createPhoto()
+
+  await user.upload(getPhotoInput(), photo)
+
+  const preview = await screen.findByRole('img', {
+    name: 'Selected barrier photo',
+  })
+
+  expect(preview).toBeInTheDocument()
+
+  expect(preview).toHaveAttribute('src', 'blob:test-barrier.jpg')
+
+  expect(screen.getByText('barrier.jpg')).toBeInTheDocument()
+
+  expect(
+    screen.getByRole('button', { name: /Replace photo/i }),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.getByRole('button', { name: 'Remove photo' }),
+  ).toBeInTheDocument()
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
+
+test('preserves other form values when replacing a photo', async () => {
+  const user = userEvent.setup()
+
+  await prepareValidReport(user)
+
+  const firstPhoto = createPhoto('first.jpg')
+  const secondPhoto = createPhoto('second.png', 'image/png')
+
+  await user.upload(getPhotoInput(), firstPhoto)
+
+  expect(screen.getByText('first.jpg')).toBeInTheDocument()
+
+  await user.upload(getPhotoInput(), secondPhoto)
+
+  expect(screen.queryByText('first.jpg')).not.toBeInTheDocument()
+
+  expect(screen.getByText('second.png')).toBeInTheDocument()
+
+  expect(
+    screen.getByRole('img', { name: 'Selected barrier photo' }),
+  ).toHaveAttribute('src', 'blob:test-second.png')
+
+  expectReportValuesPreserved()
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
+
+test('preserves other form values when removing a photo', async () => {
+  const user = userEvent.setup()
+
+  await prepareValidReport(user)
+
+  await user.upload(getPhotoInput(), createPhoto())
+
+  await user.click(screen.getByRole('button', { name: 'Remove photo' }))
+
+  expect(
+    screen.queryByRole('img', { name: 'Selected barrier photo' }),
+  ).not.toBeInTheDocument()
+
+  expect(screen.queryByText('barrier.jpg')).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', { name: 'Remove photo' }),
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.getByRole('button', { name: /Tap to add a photo/i }),
+  ).toBeInTheDocument()
+
+  expectReportValuesPreserved()
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
+
+test('rejects unsupported photo types', async () => {
+  const user = userEvent.setup({ applyAccept: false })
+
+  await prepareValidReport(user)
+
+  const unsupportedPhoto = createPhoto('barrier.gif', 'image/gif')
+
+  await user.upload(getPhotoInput(), unsupportedPhoto)
+
+  expect(screen.getByText('Choose a JPEG or PNG image.')).toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('img', { name: 'Selected barrier photo' }),
+  ).not.toBeInTheDocument()
+
+  expectReportValuesPreserved()
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
+
+test('rejects photos larger than 5 MB', async () => {
+  const user = userEvent.setup()
+
+  await prepareValidReport(user)
+
+  const oversizedPhoto = new File([new Uint8Array(5_000_001)], 'large.jpg', {
+    type: 'image/jpeg',
+  })
+
+  await user.upload(getPhotoInput(), oversizedPhoto)
+
+  expect(
+    screen.getByText('Choose an image no larger than 5 MB.'),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('img', { name: 'Selected barrier photo' }),
+  ).not.toBeInTheDocument()
+
+  expectReportValuesPreserved()
+
+  expect(getReportSubmissions()).toHaveLength(0)
+})
+
+test('rejects an empty photo file', async () => {
+  const user = userEvent.setup()
+
+  await prepareValidReport(user)
+
+  const emptyPhoto = new File([], 'empty.jpg', {
+    type: 'image/jpeg',
+  })
+
+  await user.upload(getPhotoInput(), emptyPhoto)
+
+  expect(
+    screen.getByText('This file is empty. Choose another image.'),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('img', { name: 'Selected barrier photo' }),
+  ).not.toBeInTheDocument()
+
+  expectReportValuesPreserved()
+
+  expect(getReportSubmissions()).toHaveLength(0)
 })
