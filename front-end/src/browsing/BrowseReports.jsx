@@ -201,9 +201,9 @@ function BrowseReports() {
     <main className="browse-reports">
       <h1 className="browse-reports__title">Browse reports</h1>
 
-      {buildingId && (
+      {buildingId && buildingName && (
         <p className="browse-reports__building">
-          Reports for <strong>{buildingName || buildingId}</strong>
+          Reports for <strong>{buildingName}</strong>
         </p>
       )}
 

@@ -163,7 +163,8 @@ test('applies category, observation period and sort choices', async () => {
     const latestUrl = browseRequestCalls(request).at(-1)
     const query = new URL(latestUrl, 'http://localhost').searchParams
     expect(query.get('category')).toBe('Blocked ramp')
-    expect(query.get('observationPeriod')).toBe('past-week')
+    expect(query.get('observationPeriod')).toBe('past-week'
+    )
     expect(query.get('sort')).toBe('observed-oldest'
     )
   })
@@ -317,4 +318,32 @@ test('shows a location warning without hiding reports', async () => {
 
   expect(await screen.findByText(/Location details could not be loaded/)).toBeInTheDocument()
   expect(screen.getByText('Ramp blocked by boxes')).toBeInTheDocument()
+})
+
+test('does not display an unknown buildingId and loads locations statically', async () => {
+  const request = vi.fn(async (url) => {
+    if (String(url).includes('/data/locations.json')) {
+      return Response.json([location])
+    }
+    if (String(url).startsWith('/api/browse')) {
+      return Response.json({
+        reports: [],
+        categories: [],
+        pagination: { total: 0, totalPages: 0 },
+      })
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+  vi.stubGlobal('fetch', request)
+
+  renderBrowse('/browse?buildingId=does-not-exist')
+
+  await waitFor(() => {
+    expect(request.mock.calls.some(([url]) =>
+      String(url).includes('/data/locations.json'),
+    )).toBe(true)
+  })
+
+  expect(screen.queryByText(/does-not-exist/i)).not.toBeInTheDocument()
+  expect(screen.queryByText(/^Reports for/)).not.toBeInTheDocument()
 })
