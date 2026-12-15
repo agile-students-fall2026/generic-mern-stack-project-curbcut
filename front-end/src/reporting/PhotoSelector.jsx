@@ -8,15 +8,21 @@ function PhotoSelector({
 }) {
   const inputRef = useRef(null)
   const [error, setError] = useState('')
-  const photoUrl = photo?.url
+  const previewRef = useRef(null)
+  const photoFile = photo?.file
 
   useEffect(() => {
-    return () => {
-      if (photoUrl) {
-        URL.revokeObjectURL(photoUrl)
-      }
+    if (!photoFile || !previewRef.current) {
+      return
     }
-  }, [photoUrl])
+
+    const previewUrl = URL.createObjectURL(photoFile)
+    previewRef.current.src = previewUrl
+
+    return () => {
+      URL.revokeObjectURL(previewUrl)
+    }
+  }, [photoFile])
 
   function selectPhoto(event) {
     const file = event.target.files?.[0]
@@ -44,7 +50,6 @@ function PhotoSelector({
     setError('')
     onChange({
       file,
-      url: URL.createObjectURL(file),
       alt: 'Selected barrier photo',
     })
   }
@@ -101,8 +106,7 @@ function PhotoSelector({
       {photo && (
         <div className="reporting__photo-selection">
           <img
-            key={photo.url}
-            src={photo.url}
+            ref={previewRef}
             alt={photo.alt}
             className="reporting__photo reporting__photo-thumbnail"
             onError={handleImageError}

@@ -6,17 +6,25 @@ import './ReportDetailsPage.css'
 import useReports from '../reports/useReports'
 
 function ReportDetails({ report, locationName, locationHref, onUpdate }) {
-  const { token, sessionExpired } = useContext(AuthContext)
+  const { token, sessionExpired, updateDraft, setUpdateDraft } =
+    useContext(AuthContext)
   const location = useLocation()
   const navigate = useNavigate()
   const from = location.pathname + location.search + location.hash
   const savedChoice = location.state?.updateChoice
-  const [updateChoice, setUpdateChoice] = useState(() =>
-    ['', 'Still there', "It's cleared"].includes(savedChoice)
+  const draft = updateDraft?.reportId === report.id ? updateDraft : null
+
+  const [updateChoice, setUpdateChoice] = useState(() => {
+    if (token && draft) {
+      return draft.choice
+    }
+
+    return ['', 'Still there', "It's cleared"].includes(savedChoice)
       ? savedChoice
-      : null,
-  )
-  const authState = { from, updateChoice }
+      : null
+  })
+
+  const authState = sessionExpired ? { from } : { from, updateChoice }
   const triggerRef = useRef(null)
   const [updatePosted, setUpdatePosted] = useState(false)
   const confirmationRef = useRef(null)
@@ -48,10 +56,18 @@ function ReportDetails({ report, locationName, locationHref, onUpdate }) {
   }
 
   function cancelUpdate() {
+    if (draft) {
+      setUpdateDraft(null)
+    }
+
     setUpdateChoice(null)
   }
 
   function finishUpdate(updatedReport) {
+    if (draft) {
+      setUpdateDraft(null)
+    }
+
     onUpdate(updatedReport)
     refreshReports()
     setUpdateChoice(null)
