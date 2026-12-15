@@ -19,6 +19,7 @@ const locationSchema = new mongoose.Schema({
   openingHours: String,
   number: Number,
   description: String,
+  elevatorService: String,
   elevatorIds: { type: [String], default: undefined },
   dataKind: String,
 })

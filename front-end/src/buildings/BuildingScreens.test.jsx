@@ -129,10 +129,19 @@ test('distinguishes limited, absent and unknown elevator service by floor', () =
     },
     { locationId: '2', locationName: 'Gallery', number: 2, elevatorIds: [] },
     { locationId: '3', locationName: 'Offices', number: 3 },
+    {
+      locationId: '4',
+      locationName: 'Reading room',
+      number: 4,
+      elevatorService: 'Two east-side elevators',
+    },
   ]
 
   render(<FloorsAndElevators floors={floors} elevators={building.elevators} />)
 
+  expect(screen.getByRole('row', { name: /Reading room/ })).toHaveTextContent(
+    'Two east-side elevators',
+  )
   expect(screen.getByRole('row', { name: /Lobby/ })).toHaveTextContent(
     'East elevator only',
   )
