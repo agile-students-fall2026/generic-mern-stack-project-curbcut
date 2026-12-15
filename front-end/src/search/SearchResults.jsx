@@ -49,10 +49,7 @@ function SearchResults({ search, buildings, reports, locations, onNewSearch }) {
       {/* Buildings tab with no matching buildings */}
       {tab === 'buildings' && buildings.length === 0 && (
         <div className="results__empty">
-          <p>
-            No supported buildings match "{search}". CurbCut currently covers
-            floors 1 to 5 of Kimmel Center.
-          </p>
+          <p>No supported buildings match "{search}".</p>
 
           <Link to="/buildings" className="results__link">
             See supported buildings
