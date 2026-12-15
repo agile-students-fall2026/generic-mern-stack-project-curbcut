@@ -13,6 +13,7 @@ const DEFAULT_FILTERS = {
 function BrowseReports() {
   const [locations, setLocations] = useState([])
   const [locationsError, setLocationsError] = useState('')
+  const [locationsLoaded, setLocationsLoaded] = useState(false)
   const [reports, setReports] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -37,10 +38,9 @@ function BrowseReports() {
 
     async function loadLocations() {
       try {
-        const response = await fetch(
-          `${import.meta.env.BASE_URL}data/locations.json`,
-          { signal: controller.signal },
-        )
+        const response = await fetch(`/api/locations`, {
+          signal: controller.signal,
+        })
 
         if (!response.ok) {
           throw new Error('Location details could not be loaded.')
@@ -55,10 +55,12 @@ function BrowseReports() {
         if (!controller.signal.aborted) {
           setLocations(data)
           setLocationsError('')
+          setLocationsLoaded(true)
         }
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setLocationsError(loadError.message)
+          setLocationsLoaded(true)
         }
       }
     }
@@ -206,6 +208,14 @@ function BrowseReports() {
           Reports for <strong>{buildingName}</strong>
         </p>
       )}
+      {buildingId &&
+        locationsLoaded &&
+        !buildingName &&
+        locationsError === '' && (
+          <p className="browse-reports__notice" role="status">
+            Unknown building id: <strong>{buildingId}</strong>
+          </p>
+        )}
 
       <div className="browse-reports__controls">
         <div>

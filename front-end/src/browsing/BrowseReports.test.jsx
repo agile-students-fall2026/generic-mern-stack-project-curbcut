@@ -5,10 +5,18 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import BrowseReports from './BrowseReports'
 
-const location = {
+const kimmelLocation = {
   locationId: 'kimmel-main',
   buildingId: 'kimmel-center',
   buildingName: 'Kimmel Center',
+  locationName: 'Main entrance',
+  locationType: 'entrance',
+}
+
+const bobstLocation = {
+  locationId: 'bobst-main',
+  buildingId: 'bobst-library',
+  buildingName: 'Bobst Library',
   locationName: 'Main entrance',
   locationType: 'entrance',
 }
@@ -56,8 +64,8 @@ afterEach(() => {
 
 test('loads reports and shows the result count and location', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -105,8 +113,8 @@ test('loads reports and shows the result count and location', async () => {
 
 test('searches and changes the status filter', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -141,8 +149,8 @@ test('searches and changes the status filter', async () => {
 
 test('applies category, observation period and sort choices', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -201,8 +209,8 @@ test('loads another page and appends reports', async () => {
     title: 'No curb cut at entrance',
   }
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       const query = new URL(String(url), 'http://localhost').searchParams
@@ -236,8 +244,8 @@ test('loads another page and appends reports', async () => {
 
 test('shows a clearable no-results state', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -275,8 +283,8 @@ test('shows a clearable no-results state', async () => {
 
 test('shows a building name and removes the building filter when cleared', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -306,8 +314,8 @@ test('shows a building name and removes the building filter when cleared', async
 test('retries a failed report request', async () => {
   let reportRequestCount = 0
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       reportRequestCount += 1
@@ -338,7 +346,7 @@ test('retries a failed report request', async () => {
 
 test('shows a location warning without hiding reports', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
+    if (String(url) === '/api/locations') {
       return Response.json({ error: 'Bad locations' }, { status: 500 })
     }
     if (String(url).startsWith('/api/browse')) {
@@ -360,10 +368,32 @@ test('shows a location warning without hiding reports', async () => {
   expect(screen.getByText('Ramp blocked by boxes')).toBeInTheDocument()
 })
 
-test('does not display an unknown buildingId and loads locations statically', async () => {
+test('shows Bobst Library for a Bobst building id', async () => {
   const request = vi.fn(async (url) => {
-    if (String(url).includes('/data/locations.json')) {
-      return Response.json([location])
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
+    }
+    if (String(url).startsWith('/api/browse')) {
+      return Response.json({
+        reports: [],
+        categories: [],
+        pagination: { total: 0, totalPages: 0 },
+      })
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+  vi.stubGlobal('fetch', request)
+
+  renderBrowse('/browse?buildingId=bobst-library')
+
+  expect(await screen.findByText('Bobst Library')).toBeInTheDocument()
+  expect(screen.getByText(/^Reports for/)).toBeInTheDocument()
+})
+
+test('shows a short unknown building id message', async () => {
+  const request = vi.fn(async (url) => {
+    if (String(url) === '/api/locations') {
+      return Response.json([kimmelLocation, bobstLocation])
     }
     if (String(url).startsWith('/api/browse')) {
       return Response.json({
@@ -378,14 +408,8 @@ test('does not display an unknown buildingId and loads locations statically', as
 
   renderBrowse('/browse?buildingId=does-not-exist')
 
-  await waitFor(() => {
-    expect(
-      request.mock.calls.some(([url]) =>
-        String(url).includes('/data/locations.json'),
-      ),
-    ).toBe(true)
-  })
-
-  expect(screen.queryByText(/does-not-exist/i)).not.toBeInTheDocument()
+  expect(await screen.findByText(/Unknown building id:/)).toHaveTextContent(
+    'Unknown building id: does-not-exist',
+  )
   expect(screen.queryByText(/^Reports for/)).not.toBeInTheDocument()
 })
