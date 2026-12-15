@@ -172,7 +172,17 @@ describe('GET /api/search', function () {
   it('sends every supported building when nothing was typed', async function () {
     const response = await request(app).get('/api/search')
 
-    // Only Kimmel Center is supported right now, the others are coming soon
-    expect(response.body.buildings.length).to.equal(1)
+    const counts = response.body.buildings.map((building) => [
+      building.id,
+      building.entranceCount,
+      building.floorCount,
+    ])
+    expect(counts).to.have.deep.members([
+      ['kimmel-center', 3, 5],
+      ['bobst-library', 1, 4],
+      ['silver-center', 2, 4],
+      ['warren-weaver-hall', 1, 2],
+      ['tisch-hall', 1, 5],
+    ])
   })
 })

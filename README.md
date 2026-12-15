@@ -16,7 +16,7 @@ CurbCut aims to give the NYU community a shared place to find entrance informati
 
 ## Implementation Plan
 
-Our initial version will focus on a small set of NYU buildings and nearby approaches. We have not decided on every building yet, but we plan to start with the first 5 floors of Kimmel Center.
+CurbCut covers selected entrances and floors at Kimmel Center, Bobst Library, Silver Center, Warren Weaver Hall and Tisch Hall. See the [building sources](back-end/data/coverage.md) for scope and limitations.
 
 Our planned capabilities include:
 
@@ -100,7 +100,7 @@ On Windows, if starting the back end fails with `EACCES` on port 3000, Windows h
 
 ### Filling a new database
 
-Our Atlas database already has the buildings, entrances, floors and the first report. To fill a new, empty database with them, run these once from `back-end/`:
+For a new, empty development database, run these once from `back-end/` to add building data and a sample report.
 
 ```bash
 node seedBuildings.js
@@ -108,6 +108,14 @@ node seedReports.js
 ```
 
 Both scripts skip anything that is already in the database, so running them again does not create duplicates.
+
+### Updating existing building coverage
+
+For a previously seeded Atlas database, run `node expandBuildings.js` from `back-end/` to preview changes. Check the target cluster, database name, backup and counts. The original data should need 20 locations and four building activations. Stop if the preview is unexpected.
+
+After review, run `node expandBuildings.js --apply DATABASE_NAME` with the confirmed database name. This requires MongoDB transaction support. It inserts missing locations and changes only the four planned buildings’ availability. Conflicting locations abort the update. Repeat the preview to confirm zero pending changes. Skip the report seed on shared databases.
+
+### Back-end tests
 
 To run the back-end tests and see the code coverage, run this from `back-end/`:
 
@@ -117,7 +125,7 @@ npm test
 
 The tests use their own temporary database, so they do not need a `.env` file and never change the data in MongoDB Atlas. The first run downloads MongoDB for the tests, which can take a minute.
 
-Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The JSON files in `back-end/data/` are only used by the seed scripts and the tests. The app itself reads everything from MongoDB.
+Each developer's routes are in their own file in `back-end/routes/`, and their tests are in `back-end/test/`. The JSON files in `back-end/data/` are used by the seed scripts, building update and tests. The API reads from MongoDB.
 
 ## Deployment
 

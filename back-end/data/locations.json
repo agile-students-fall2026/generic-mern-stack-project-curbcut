@@ -110,5 +110,189 @@
     "description": "Club offices",
     "elevatorIds": ["kimmel-elevator-a", "kimmel-elevator-b"],
     "dataKind": "mock"
+  },
+  {
+    "buildingId": "bobst-library",
+    "buildingName": "Bobst Library",
+    "locationId": "bobst-main",
+    "locationName": "Main entrance",
+    "locationType": "entrance",
+    "location": "70 Washington Square South",
+    "stepFree": true,
+    "doorType": "Automatic doors"
+  },
+  {
+    "buildingId": "bobst-library",
+    "buildingName": "Bobst Library",
+    "locationId": "bobst-floor-1",
+    "locationName": "Floor 1",
+    "locationType": "floor",
+    "number": 1,
+    "description": "Study space and circulation desk"
+  },
+  {
+    "buildingId": "bobst-library",
+    "buildingName": "Bobst Library",
+    "locationId": "bobst-floor-2",
+    "locationName": "Floor 2",
+    "locationType": "floor",
+    "number": 2,
+    "description": "North Reading Room",
+    "elevatorService": "Two east-side elevators"
+  },
+  {
+    "buildingId": "bobst-library",
+    "buildingName": "Bobst Library",
+    "locationId": "bobst-floor-4",
+    "locationName": "Floor 4",
+    "locationType": "floor",
+    "number": 4,
+    "description": "North Reading Room",
+    "elevatorService": "Two east-side elevators"
+  },
+  {
+    "buildingId": "bobst-library",
+    "buildingName": "Bobst Library",
+    "locationId": "bobst-floor-5",
+    "locationName": "Floor 5",
+    "locationType": "floor",
+    "number": 5,
+    "description": "Open study areas",
+    "elevatorService": "Two east-side elevators"
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-washington-place",
+    "locationName": "Washington Place entrance",
+    "locationType": "entrance",
+    "location": "31 Washington Place",
+    "stepFreeDetails": "Event organizers direct wheelchair users to this entrance."
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-waverly-place",
+    "locationName": "Waverly Place entrance",
+    "locationType": "entrance",
+    "location": "32 Waverly Place"
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-floor-1",
+    "locationName": "Floor 1",
+    "locationType": "floor",
+    "number": 1,
+    "description": "Silverstein Lounge"
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-floor-3",
+    "locationName": "Floor 3",
+    "locationType": "floor",
+    "number": 3,
+    "description": "Single-stall restroom"
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-floor-4",
+    "locationName": "Floor 4",
+    "locationType": "floor",
+    "number": 4,
+    "description": "Room 405",
+    "elevatorService": "Elevator access documented for room 405"
+  },
+  {
+    "buildingId": "silver-center",
+    "buildingName": "Silver Center",
+    "locationId": "silver-floor-5",
+    "locationName": "Floor 5",
+    "locationType": "floor",
+    "number": 5,
+    "description": "Classics Lounge, room 503K"
+  },
+  {
+    "buildingId": "warren-weaver-hall",
+    "buildingName": "Warren Weaver Hall",
+    "locationId": "wwh-mercer",
+    "locationName": "Mercer Street entrance",
+    "locationType": "entrance",
+    "location": "251 Mercer Street"
+  },
+  {
+    "buildingId": "warren-weaver-hall",
+    "buildingName": "Warren Weaver Hall",
+    "locationId": "wwh-floor-1",
+    "locationName": "Floor 1",
+    "locationType": "floor",
+    "number": 1,
+    "description": "Lobby and lecture rooms 101, 102 and 109",
+    "elevatorService": "Elevators connect the lobby and floor 13"
+  },
+  {
+    "buildingId": "warren-weaver-hall",
+    "buildingName": "Warren Weaver Hall",
+    "locationId": "wwh-floor-13",
+    "locationName": "Floor 13",
+    "locationType": "floor",
+    "number": 13,
+    "description": "Seminar room and lounge",
+    "elevatorService": "Elevators connect the lobby and floor 13"
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-main",
+    "locationName": "Main entrance",
+    "locationType": "entrance",
+    "location": "40 West 4th Street, near Gould Plaza"
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-lc",
+    "locationName": "Lower Concourse (LC)",
+    "locationType": "floor",
+    "number": -2,
+    "description": "Two levels below the lobby"
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-uc",
+    "locationName": "Upper Concourse (UC)",
+    "locationType": "floor",
+    "number": -1,
+    "description": "One level below the lobby"
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-lobby",
+    "locationName": "Lobby",
+    "locationType": "floor",
+    "number": 1,
+    "description": "Main entry level"
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-floor-2",
+    "locationName": "Floor 2",
+    "locationType": "floor",
+    "number": 2,
+    "description": null
+  },
+  {
+    "buildingId": "tisch-hall",
+    "buildingName": "Tisch Hall",
+    "locationId": "tisch-floor-3",
+    "locationName": "Floor 3",
+    "locationType": "floor",
+    "number": 3,
+    "description": "Meeting rooms"
   }
 ]

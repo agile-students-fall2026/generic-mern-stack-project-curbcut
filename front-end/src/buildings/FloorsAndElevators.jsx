@@ -7,7 +7,7 @@ function FloorsAndElevators({ floors, elevators }) {
 
   function getElevatorNames(floor) {
     if (!Array.isArray(floor.elevatorIds)) {
-      return 'Elevator coverage unknown'
+      return floor.elevatorService || 'Elevator coverage unknown'
     }
     if (floor.elevatorIds.length === 0) {
       return 'No serving elevators listed'

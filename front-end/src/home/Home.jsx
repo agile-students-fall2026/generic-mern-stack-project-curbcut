@@ -50,8 +50,7 @@ function Home() {
       <h1 className="home__title">Check before you go</h1>
 
       <p className="home__intro">
-        See recent barrier reports from students before you head to Kimmel
-        Center.
+        See recent barrier reports from students before heading to campus.
       </p>
 
       {/* This link looks like a search box and opens the Search screen */}
