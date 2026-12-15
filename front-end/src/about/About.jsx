@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import packageInfo from '../../package.json'
 import './About.css'
 
 function About() {
@@ -13,45 +12,25 @@ function About() {
 
     async function loadCoverage() {
       try {
-        const [buildingsResponse, locationsResponse] = await Promise.all([
-          fetch(`${import.meta.env.BASE_URL}data/buildings.json`, {
-            signal: controller.signal,
-          }),
-          fetch(`${import.meta.env.BASE_URL}data/locations.json`, {
-            signal: controller.signal,
-          }),
-        ])
+        const response = await fetch('/api/about', {
+          signal: controller.signal,
+        })
 
-        if (!buildingsResponse.ok || !locationsResponse.ok) {
+        if (!response.ok) {
           throw new Error('Coverage information could not be loaded.')
         }
 
-        const [buildingData, locations] = await Promise.all([
-          buildingsResponse.json(),
-          locationsResponse.json(),
-        ])
+        const coverageData = await response.json()
 
         if (
-          !Array.isArray(buildingData.buildings) ||
-          !Array.isArray(locations)
+          !Array.isArray(coverageData.buildings) ||
+          typeof coverageData.floorCount !== 'number'
         ) {
           throw new Error('Coverage information is invalid.')
         }
 
-        const availableBuildings = buildingData.buildings.filter(
-          (building) => building.availability === 'available',
-        )
-        const availableBuildingIds = new Set(
-          availableBuildings.map((building) => building.id),
-        )
-        const floorCount = locations.filter(
-          (location) =>
-            location.locationType === 'floor' &&
-            availableBuildingIds.has(location.buildingId),
-        ).length
-
         if (!controller.signal.aborted) {
-          setCoverage({ buildings: availableBuildings, floorCount })
+          setCoverage(coverageData)
           setCoverageError('')
         }
       } catch {
@@ -159,7 +138,7 @@ function About() {
       </section>
 
       <footer className="about__footer">
-        <p>Application version {packageInfo.version}</p>
+        <p>Application version 4.0.0</p>
       </footer>
     </main>
   )
