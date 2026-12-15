@@ -9,6 +9,11 @@ describe('GET /api/about', function () {
   // Save the buildings, entrances and floors in the test database
   before(async function () {
     await Building.insertMany(readData('buildings.json').buildings)
+    await Building.create({
+      id: 'future-building',
+      name: 'Future Building',
+      availability: 'coming-soon',
+    })
     await Location.insertMany(readData('locations.json'))
   })
 
@@ -40,9 +45,7 @@ describe('GET /api/about', function () {
   it('counts the floors of the available buildings', async function () {
     const response = await request(app).get('/api/about')
 
-    // Kimmel Center is the only available building, and it has 5 floors
-    expect(response.body.buildings.length).to.equal(1)
-    expect(response.body.buildings[0].name).to.equal('Kimmel Center')
-    expect(response.body.floorCount).to.equal(5)
+    expect(response.body.buildings.length).to.equal(5)
+    expect(response.body.floorCount).to.equal(20)
   })
 })

@@ -15,7 +15,7 @@ describe('Building routes', function () {
     await Building.deleteMany({})
   })
 
-  it('lists available and coming-soon buildings with their existing IDs', async function () {
+  it('lists the buildings with their existing IDs', async function () {
     const response = await request(app).get('/api/buildings')
 
     expect(response.status).to.equal(200)
@@ -41,13 +41,13 @@ describe('Building routes', function () {
     ])
   })
 
-  it('preserves coming-soon availability and unknown information', async function () {
+  it('lists Bobst as available without assuming an elevator count', async function () {
     const response = await request(app).get('/api/buildings/bobst-library')
 
     expect(response.status).to.equal(200)
     expect(response.body).to.include({
       id: 'bobst-library',
-      availability: 'coming-soon',
+      availability: 'available',
       photo: null,
       lastVerifiedAt: null,
       elevators: null,
