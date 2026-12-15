@@ -72,25 +72,35 @@ test('loads reports and shows the result count and location', async () => {
 
   renderBrowse()
 
-  const count = await screen.findByText((_, element) =>
-    element?.classList.contains('browse-reports__count') &&
-    element.textContent.includes('1 matching report'),
+  const count = await screen.findByText(
+    (_, element) =>
+      element?.classList.contains('browse-reports__count') &&
+      element.textContent.includes('1 matching report'),
   )
   expect(count).toBeInTheDocument()
   expect(screen.getByText('Ramp blocked by boxes')).toBeInTheDocument()
   expect(screen.getByText('Kimmel Center — Main entrance')).toBeInTheDocument()
-  expect(screen.getByText((_, element) =>
-    element?.classList.contains('report-card__category') &&
-    element.textContent === 'Blocked ramp',
-  )).toBeInTheDocument()
-  expect(screen.getByText((_, element) =>
-    element?.classList.contains('report-card__status') &&
-    element.textContent === 'Active',
-  )).toBeInTheDocument()
-  expect(screen.getByText((_, element) =>
-    element?.classList.contains('browse-reports__count') &&
-    element.textContent.includes('Sorted by last updated'),
-  )).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.classList.contains('report-card__category') &&
+        element.textContent === 'Blocked ramp',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.classList.contains('report-card__status') &&
+        element.textContent === 'Active',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.classList.contains('browse-reports__count') &&
+        element.textContent.includes('Sorted by last updated'),
+    ),
+  ).toBeInTheDocument()
 })
 
 test('searches and changes the status filter', async () => {
@@ -110,10 +120,15 @@ test('searches and changes the status filter', async () => {
   vi.stubGlobal('fetch', request)
 
   renderBrowse()
-  await waitFor(() => expect(browseRequestCalls(request).length).toBeGreaterThan(0))
+  await waitFor(() =>
+    expect(browseRequestCalls(request).length).toBeGreaterThan(0),
+  )
 
   const user = userEvent.setup()
-  await user.type(screen.getByRole('searchbox', { name: 'Search reports' }), 'ramp')
+  await user.type(
+    screen.getByRole('searchbox', { name: 'Search reports' }),
+    'ramp',
+  )
   await user.click(screen.getByRole('button', { name: 'Resolved' }))
 
   await waitFor(() => {
@@ -141,7 +156,9 @@ test('applies category, observation period and sort choices', async () => {
   vi.stubGlobal('fetch', request)
 
   renderBrowse()
-  await waitFor(() => expect(browseRequestCalls(request).length).toBeGreaterThan(0))
+  await waitFor(() =>
+    expect(browseRequestCalls(request).length).toBeGreaterThan(0),
+  )
 
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Filters' }))
@@ -163,16 +180,17 @@ test('applies category, observation period and sort choices', async () => {
     const latestUrl = browseRequestCalls(request).at(-1)
     const query = new URL(latestUrl, 'http://localhost').searchParams
     expect(query.get('category')).toBe('Blocked ramp')
-    expect(query.get('observationPeriod')).toBe('past-week'
-    )
-    expect(query.get('sort')).toBe('observed-oldest'
-    )
+    expect(query.get('observationPeriod')).toBe('past-week')
+    expect(query.get('sort')).toBe('observed-oldest')
   })
 
-  expect(await screen.findByText((_, element) =>
-    element?.classList.contains('browse-reports__count') &&
-    element.textContent.includes('Sorted by first observed'),
-  )).toBeInTheDocument()
+  expect(
+    await screen.findByText(
+      (_, element) =>
+        element?.classList.contains('browse-reports__count') &&
+        element.textContent.includes('Sorted by first observed'),
+    ),
+  ).toBeInTheDocument()
 })
 
 test('loads another page and appends reports', async () => {
@@ -202,11 +220,18 @@ test('loads another page and appends reports', async () => {
   renderBrowse()
   expect(await screen.findByText('Ramp blocked by boxes')).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Load more reports' }))
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Load more reports' }),
+  )
 
   expect(await screen.findByText('No curb cut at entrance')).toBeInTheDocument()
   const calls = browseRequestCalls(request)
-  expect(calls.some((url) => new URL(url, 'http://localhost').searchParams.get('page') === '2')).toBe(true)
+  expect(
+    calls.some(
+      (url) =>
+        new URL(url, 'http://localhost').searchParams.get('page') === '2',
+    ),
+  ).toBe(true)
 })
 
 test('shows a clearable no-results state', async () => {
@@ -226,10 +251,15 @@ test('shows a clearable no-results state', async () => {
   vi.stubGlobal('fetch', request)
 
   renderBrowse()
-  await waitFor(() => expect(browseRequestCalls(request).length).toBeGreaterThan(0))
+  await waitFor(() =>
+    expect(browseRequestCalls(request).length).toBeGreaterThan(0),
+  )
 
   const user = userEvent.setup()
-  await user.type(screen.getByRole('searchbox', { name: 'Search reports' }), 'missing')
+  await user.type(
+    screen.getByRole('searchbox', { name: 'Search reports' }),
+    'missing',
+  )
 
   expect(
     await screen.findByText(/No reports match these search and filter choices/),
@@ -237,7 +267,9 @@ test('shows a clearable no-results state', async () => {
   await user.click(screen.getByRole('button', { name: 'Clear filters' }))
 
   await waitFor(() => {
-    expect(screen.getByRole('searchbox', { name: 'Search reports' })).toHaveValue('')
+    expect(
+      screen.getByRole('searchbox', { name: 'Search reports' }),
+    ).toHaveValue('')
   })
 })
 
@@ -265,7 +297,9 @@ test('shows a building name and removes the building filter when cleared', async
 
   await waitFor(() => {
     const latestUrl = browseRequestCalls(request).at(-1)
-    expect(new URL(latestUrl, 'http://localhost').searchParams.get('buildingId')).toBe('')
+    expect(
+      new URL(latestUrl, 'http://localhost').searchParams.get('buildingId'),
+    ).toBe('')
   })
 })
 
@@ -292,8 +326,12 @@ test('retries a failed report request', async () => {
 
   renderBrowse()
 
-  expect(await screen.findByText('Reports could not be loaded.')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Retry loading reports' }))
+  expect(
+    await screen.findByText('Reports could not be loaded.'),
+  ).toBeInTheDocument()
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Retry loading reports' }),
+  )
 
   expect(await screen.findByText('Ramp blocked by boxes')).toBeInTheDocument()
 })
@@ -316,7 +354,9 @@ test('shows a location warning without hiding reports', async () => {
 
   renderBrowse()
 
-  expect(await screen.findByText(/Location details could not be loaded/)).toBeInTheDocument()
+  expect(
+    await screen.findByText(/Location details could not be loaded/),
+  ).toBeInTheDocument()
   expect(screen.getByText('Ramp blocked by boxes')).toBeInTheDocument()
 })
 
@@ -339,9 +379,11 @@ test('does not display an unknown buildingId and loads locations statically', as
   renderBrowse('/browse?buildingId=does-not-exist')
 
   await waitFor(() => {
-    expect(request.mock.calls.some(([url]) =>
-      String(url).includes('/data/locations.json'),
-    )).toBe(true)
+    expect(
+      request.mock.calls.some(([url]) =>
+        String(url).includes('/data/locations.json'),
+      ),
+    ).toBe(true)
   })
 
   expect(screen.queryByText(/does-not-exist/i)).not.toBeInTheDocument()
