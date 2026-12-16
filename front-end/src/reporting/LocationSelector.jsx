@@ -125,7 +125,7 @@ function LocationSelector({ location, onSelect }) {
         </div>
 
         <p className="reporting__hint">
-          Sample locations for the Sprint 1 prototype.
+          Select a building, then choose an entrance or floor.
         </p>
 
         {loading && <p role="status">Loading locations…</p>}
